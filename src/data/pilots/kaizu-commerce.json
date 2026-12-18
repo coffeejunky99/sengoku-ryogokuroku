@@ -1,0 +1,7 @@
+{
+  "castleId": "castle_kaizu",
+  "cost": 100,
+  "durationDays": 24,
+  "baseGain": 7,
+  "commerceCapacity": 65
+}

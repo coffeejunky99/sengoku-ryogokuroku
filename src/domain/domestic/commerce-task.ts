@@ -1,0 +1,87 @@
+import pilot from '../../data/pilots/kaizu-commerce.json';
+import { validateCastleState, type CastleCapacities, type CastleState } from '../castle/castle-state';
+import { addDay, createGameDate, type GameDate } from '../time/game-date';
+import type { CastleId, GeneralId, TaskId } from '../types/ids';
+
+export interface CommerceTask {
+  readonly id: TaskId;
+  readonly type: 'promote_commerce';
+  readonly castleId: CastleId;
+  readonly assignedGeneralId: GeneralId;
+  readonly startedAt: GameDate;
+  readonly completesAt: GameDate;
+  readonly cost: number;
+  readonly plannedGain: number;
+  readonly status: 'active' | 'completed';
+}
+
+export interface CommerceStart {
+  readonly id: TaskId;
+  readonly assignedGeneralId: GeneralId;
+  readonly startedAt: GameDate;
+  readonly treasury: number;
+}
+
+export type CommercePreview =
+  | { readonly ok: true; readonly cost: number; readonly durationDays: number; readonly gain: number }
+  | { readonly ok: false; readonly reason: 'not_pilot_castle' | 'unsupported_configuration' | 'busy' | 'capacity' | 'insufficient_funds' | 'invalid_input' };
+
+export function previewCommerce(castle: CastleState, caps: CastleCapacities, treasury: number): CommercePreview {
+  if (castle.castleId !== pilot.castleId) return { ok: false, reason: 'not_pilot_castle' };
+  validateCastleState(castle, caps);
+  // This pilot has no defined facility/port modifier path; refuse other configurations.
+  if (castle.facilityIds.length > 0 || caps.commerceCapacity !== pilot.commerceCapacity) {
+    return { ok: false, reason: 'unsupported_configuration' };
+  }
+  if (!Number.isFinite(treasury) || treasury < 0) return { ok: false, reason: 'invalid_input' };
+  if (castle.activeTaskIds.length > 0) return { ok: false, reason: 'busy' };
+  const remaining = caps.commerceCapacity - castle.commerce;
+  if (remaining <= 0) return { ok: false, reason: 'capacity' };
+  if (treasury < pilot.cost) return { ok: false, reason: 'insufficient_funds' };
+  return { ok: true, cost: pilot.cost, durationDays: pilot.durationDays, gain: Math.min(remaining, pilot.baseGain) };
+}
+
+type StartResult = Extract<CommercePreview, { ok: false }> |
+  { readonly ok: true; readonly treasury: number; readonly castle: CastleState; readonly task: CommerceTask };
+
+export function startCommerce(castle: CastleState, caps: CastleCapacities, request: CommerceStart): StartResult {
+  const estimate = previewCommerce(castle, caps, request.treasury);
+  if (!estimate.ok) return estimate;
+  const startedAt = checkedDate(request.startedAt);
+  let completesAt = startedAt;
+  for (let day = 0; day < estimate.durationDays; day += 1) completesAt = addDay(completesAt);
+  return {
+    ok: true,
+    treasury: request.treasury - estimate.cost,
+    castle: { ...castle, activeTaskIds: [...castle.activeTaskIds, request.id] },
+    task: {
+      id: request.id, assignedGeneralId: request.assignedGeneralId,
+      type: 'promote_commerce', castleId: castle.castleId, startedAt, completesAt,
+      cost: estimate.cost, plannedGain: estimate.gain, status: 'active',
+    },
+  };
+}
+
+type Completion = { readonly applied: false } |
+  { readonly applied: true; readonly gain: number; readonly castle: CastleState; readonly task: CommerceTask };
+
+export function completeCommerce(castle: CastleState, caps: CastleCapacities, task: CommerceTask, today: GameDate): Completion {
+  if (castle.castleId !== pilot.castleId || task.status !== 'active' || task.castleId !== castle.castleId ||
+      !castle.activeTaskIds.includes(task.id)) return { applied: false };
+  const date = checkedDate(today);
+  const due = checkedDate(task.completesAt);
+  if ((date.year - due.year || date.month - due.month || date.day - due.day) < 0) return { applied: false };
+  validateCastleState(castle, caps);
+  if (!Number.isFinite(task.plannedGain) || task.plannedGain < 0 || task.plannedGain > pilot.baseGain) {
+    return { applied: false };
+  }
+  const gain = Math.min(task.plannedGain, caps.commerceCapacity - castle.commerce);
+  return {
+    applied: true, gain, task: { ...task, status: 'completed' },
+    castle: { ...castle, commerce: castle.commerce + gain, activeTaskIds: castle.activeTaskIds.filter((id) => id !== task.id) },
+  };
+}
+
+function checkedDate({ year, month, day }: GameDate): GameDate {
+  return createGameDate(year, month, day);
+}

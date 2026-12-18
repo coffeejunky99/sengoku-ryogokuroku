@@ -35,6 +35,7 @@ describe('Kaizu agriculture read-only view', () => {
     expect(view()).toEqual({
       agriculture: 40, agricultureCapacity: 70, treasury: 240,
       preview: { ok: true, cost: 80, durationDays: 18, gain: 8 },
+      commercePreview: { ok: true, cost: 100, durationDays: 24, gain: 7 },
       order: { status: 'none' },
     });
     expect(store().kaizuAgriculture?.task).toBeNull();

@@ -57,6 +57,23 @@ describe('Kaizu agriculture game clock integration', () => {
     expect(game().kaizuAgriculture?.treasury).toBe(268);
   });
 
+  it('charges commerce once, shares the task slot, and credits the pre-completion month-start values', () => {
+    game().initializeKaizuAgriculture(castle, caps, 240);
+    game().consumeSimulationTicks(6 * SIMULATION_TICKS_PER_GAME_DAY);
+    expect(game().orderKaizuCommerce(order)).toBe(true);
+    expect(game().kaizuAgriculture).toMatchObject({ treasury: 140, task: { type: 'promote_commerce' } });
+    expect(game().orderKaizuAgriculture({ ...order, id: 'task_other' as TaskId })).toBe(false);
+    game().consumeSimulationTicks(23 * SIMULATION_TICKS_PER_GAME_DAY);
+    expect(game().kaizuAgriculture).toMatchObject({ treasury: 140, castle: { commerce: 32 } });
+    game().consumeSimulationTicks(SIMULATION_TICKS_PER_GAME_DAY);
+    expect(game().kaizuAgriculture).toMatchObject({
+      treasury: 192, lastCreditedMonth: { year: 1561, month: 10 },
+      castle: { commerce: 39 }, task: { status: 'completed' },
+    });
+    game().consumeSimulationTicks(SIMULATION_TICKS_PER_GAME_DAY);
+    expect(game().kaizuAgriculture).toMatchObject({ treasury: 192, castle: { commerce: 39 } });
+  });
+
   it('leaves normal startup and reset free of trial state and rejects non-Kaizu initialization', () => {
     expect(game().kaizuAgriculture).toBeNull();
     expect(game().orderKaizuAgriculture(order)).toBe(false);

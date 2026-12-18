@@ -1,5 +1,6 @@
 import kaizuAgriculture from '../../data/pilots/kaizu-agriculture.json';
 import { previewAgriculture, type AgriculturePreview } from '../../domain/domestic/agriculture-preview';
+import { previewCommerce, type CommercePreview } from '../../domain/domestic/commerce-task';
 import { addDay, type GameDate } from '../../domain/time/game-date';
 import type { CastleId } from '../../domain/types/ids';
 import type { GameStateStore } from '../game-store';
@@ -14,6 +15,7 @@ export interface KaizuAgricultureView {
   readonly agricultureCapacity: number;
   readonly treasury: number;
   readonly preview: AgriculturePreview;
+  readonly commercePreview: CommercePreview;
   readonly order: KaizuOrderView;
 }
 
@@ -30,7 +32,7 @@ export function selectKaizuAgriculture(
     order = {
       status: 'active',
       dueDate: task.completesAt,
-      remainingDays: remainingDays(state.currentDate, task.completesAt),
+      remainingDays: remainingDays(task.startedAt, state.currentDate, task.completesAt),
     };
   } else if (task?.status === 'completed') {
     order = { status: 'completed', dueDate: task.completesAt };
@@ -41,15 +43,15 @@ export function selectKaizuAgriculture(
     agricultureCapacity: pilot.capacities.agricultureCapacity,
     treasury: pilot.treasury,
     preview: previewAgriculture(pilot.castle, pilot.capacities, pilot.treasury, politics, kaizuAgriculture),
+    commercePreview: previewCommerce(pilot.castle, pilot.capacities, pilot.treasury),
     order,
   };
 }
 
-function remainingDays(current: GameDate, due: GameDate): number {
-  let cursor = current;
+function remainingDays(start: GameDate, current: GameDate, due: GameDate): number {
+  let cursor = isBefore(current, start) ? start : current;
   let days = 0;
-  // A trial order lasts at most one configured estimate; never traverse an unbounded date range.
-  while (days < kaizuAgriculture.durationDays && isBefore(cursor, due)) {
+  while (isBefore(cursor, due)) {
     cursor = addDay(cursor);
     days += 1;
   }
