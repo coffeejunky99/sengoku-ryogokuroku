@@ -1,0 +1,7 @@
+{
+  "castleId": "castle_kaizu",
+  "cost": 80,
+  "durationDays": 18,
+  "baseGain": 6,
+  "politicsPerBonus": 25
+}

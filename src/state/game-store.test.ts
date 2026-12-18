@@ -78,6 +78,29 @@ describe('game store time state', () => {
     expect(useGameStore.getState().pendingSimulationTicks).toBe(0);
   });
 
+  it('pauses for a player decision without consulting notification settings', () => {
+    useSettingsStore.getState().setAutoPauseSetting('battleStart', false);
+    const store = useGameStore.getState();
+    store.setTimeScale(1);
+    store.advanceTime(REAL_MILLISECONDS_PER_GAME_DAY + SIMULATION_STEP_MS * 2 - 1);
+    const before = useGameStore.getState();
+
+    store.requestDecisionPause();
+    store.requestDecisionPause();
+    store.advanceTime(REAL_MILLISECONDS_PER_GAME_DAY);
+    const paused = useGameStore.getState();
+    expect(paused.timeScale).toBe(0);
+    expect(paused.currentDate).toEqual(before.currentDate);
+    expect(paused.pendingSimulationTicks).toBe(1);
+    expect(paused.lastAutoPauseReason).toBeNull();
+
+    store.setTimeScale(1);
+    store.advanceTime(1);
+    expect(useGameStore.getState().pendingSimulationTicks).toBe(1);
+    store.advanceTime(SIMULATION_STEP_MS - 1);
+    expect(useGameStore.getState().pendingSimulationTicks).toBe(2);
+  });
+
   it('pauses for background without changing the date or pending ticks', () => {
     const pendingTicks = 1;
     useGameStore.getState().setTimeScale(1);

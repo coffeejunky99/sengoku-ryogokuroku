@@ -337,7 +337,7 @@ type AutoPauseReason =
 - 重要通知による自動停止はAutoPauseReasonとsettingsStoreの設定をApplication層で照合する。
 - 自動停止設定7条件の初期値はすべて`true`とする。
 - 有効な停止理由では`timeScale`を`0`へ変更し、無効な理由では変更しない。
-- プレイヤーの意思決定による停止はAutoPauseReasonとは別の共通停止要求契約として扱う。
+- プレイヤーの意思決定による停止はAutoPauseReasonとは別の共通停止要求契約 `requestDecisionPause` として扱う。通知設定に依存せず、未処理のフレーム時間だけを破棄し、処理済みtickとゲーム内日付は保持する。
 - React画面はgameStoreの時間状態を直接変更せず、Application層の共通停止処理を呼び出す。
 - 自動停止または意思決定画面の終了後に以前の速度へ自動復帰しない。
 

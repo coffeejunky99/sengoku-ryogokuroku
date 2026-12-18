@@ -24,6 +24,7 @@ export interface GameStateStore {
   readonly setTimeScale: (timeScale: TimeScale) => void;
   readonly advanceTime: (deltaMs: number) => void;
   readonly consumeSimulationTicks: (ticks: number) => void;
+  readonly requestDecisionPause: () => void;
   readonly pauseForBackground: () => void;
   readonly requestAutoPause: (reason: AutoPauseReason) => boolean;
   readonly resetTime: () => void;
@@ -46,6 +47,13 @@ export const useGameStore = create<GameStateStore>((set, get) => {
         currentDate: dateChanged ? currentDate : state.currentDate,
         pendingSimulationTicks,
       });
+    }
+  };
+
+  const pauseWithoutNotification = (): void => {
+    simulationClock.pauseAndClearAccumulator();
+    if (get().timeScale !== simulationClock.timeScale) {
+      set({ timeScale: simulationClock.timeScale });
     }
   };
 
@@ -75,12 +83,8 @@ export const useGameStore = create<GameStateStore>((set, get) => {
       }
     },
     consumeSimulationTicks: consumeTicks,
-    pauseForBackground: () => {
-      simulationClock.pauseAndClearAccumulator();
-      if (get().timeScale !== simulationClock.timeScale) {
-        set({ timeScale: simulationClock.timeScale });
-      }
-    },
+    requestDecisionPause: pauseWithoutNotification,
+    pauseForBackground: pauseWithoutNotification,
     requestAutoPause: (reason) => {
       const settings = useSettingsStore.getState().autoPauseSettings;
       if (!shouldAutoPause(settings, reason)) {
