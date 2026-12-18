@@ -53,7 +53,7 @@ describe('Kaizu agriculture read-only view', () => {
     expect(view()?.order).toEqual({ status: 'active', dueDate, remainingDays: 1 });
     advanceDays(1);
     expect(view()).toMatchObject({
-      agriculture: 48, treasury: 160, order: { status: 'completed', dueDate },
+      agriculture: 48, treasury: 212, order: { status: 'completed', dueDate },
     });
   });
 });

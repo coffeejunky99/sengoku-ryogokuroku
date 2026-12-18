@@ -6,8 +6,9 @@ import { SimulationClock } from '../application/time/simulation-clock';
 import kaizuAgriculture from '../data/pilots/kaizu-agriculture.json';
 import { validateCastleState, type CastleCapacities, type CastleState } from '../domain/castle/castle-state';
 import { completeAgriculture, startAgriculture, type AgricultureStart, type AgricultureTask } from '../domain/domestic/agriculture-task';
+import { creditKaizuMonth, type KaizuLedger } from '../domain/domestic/kaizu-monthly-credit';
 import type { AutoPauseReason } from '../domain/time/auto-pause';
-import type { GameDate } from '../domain/time/game-date';
+import { addDay, type GameDate } from '../domain/time/game-date';
 import type { TimeScale } from '../domain/time/time-scale';
 import type { MapDefinition } from '../domain/types/map-definition';
 import { loadMapDefinition } from '../infrastructure/data/load-map-definition';
@@ -16,10 +17,9 @@ import { useSettingsStore } from './settings-store';
 
 const INITIAL_TIME_SCALE: TimeScale = 0;
 
-interface KaizuAgricultureState {
+interface KaizuAgricultureState extends KaizuLedger {
   readonly castle: CastleState;
   readonly capacities: CastleCapacities;
-  readonly treasury: number;
   readonly task: AgricultureTask | null;
 }
 
@@ -56,14 +56,12 @@ export const useGameStore = create<GameStateStore>((set, get) => {
     const dateChanged = !areGameDatesEqual(state.currentDate, currentDate);
 
     if (dateChanged || state.pendingSimulationTicks !== pendingSimulationTicks) {
-      const pilot = state.kaizuAgriculture;
-      const result = dateChanged && pilot?.task
-        ? completeAgriculture(pilot.castle, pilot.capacities, pilot.task, currentDate)
-        : null;
+      let pilot = state.kaizuAgriculture;
+      if (dateChanged && pilot) {
+        pilot = advanceKaizuPilot(pilot, state.currentDate, currentDate);
+      }
       set({
-        ...(pilot && result?.applied ? {
-          kaizuAgriculture: { ...pilot, castle: result.castle, task: result.task },
-        } : {}),
+        kaizuAgriculture: pilot,
         currentDate: dateChanged ? currentDate : state.currentDate,
         pendingSimulationTicks,
       });
@@ -88,6 +86,7 @@ export const useGameStore = create<GameStateStore>((set, get) => {
           castle: { ...castle, facilityIds: [...castle.facilityIds], activeTaskIds: [] },
           capacities: { ...capacities },
           treasury,
+          lastCreditedMonth: null,
           task: null,
         },
       });
@@ -164,4 +163,21 @@ export const useGameStore = create<GameStateStore>((set, get) => {
 
 function areGameDatesEqual(left: GameDate, right: GameDate): boolean {
   return left.year === right.year && left.month === right.month && left.day === right.day;
+}
+
+function advanceKaizuPilot(
+  before: KaizuAgricultureState, start: GameDate, end: GameDate,
+): KaizuAgricultureState {
+  let result = before;
+  for (let day = start; !areGameDatesEqual(day, end);) {
+    day = addDay(day);
+    const ledger = creditKaizuMonth(result.castle, result, day);
+    if (ledger !== result) result = { ...result, ...ledger };
+
+    if (result.task) {
+      const completion = completeAgriculture(result.castle, result.capacities, result.task, day);
+      if (completion.applied) result = { ...result, castle: completion.castle, task: completion.task };
+    }
+  }
+  return result;
 }
