@@ -9,8 +9,13 @@ export class GameDateProgression {
   private currentGameDate: GameDate;
   private pendingTickCount = 0;
 
-  public constructor(initialDate: GameDate = createInitialGameDate()) {
+  public constructor(initialDate: GameDate = createInitialGameDate(), pendingTicks = 0) {
+    requireNonNegativeSafeInteger(pendingTicks);
+    if (pendingTicks >= SIMULATION_TICKS_PER_GAME_DAY) {
+      throw new RangeError('Initial pending ticks cannot include a full day.');
+    }
     this.currentGameDate = copyGameDate(initialDate);
+    this.pendingTickCount = pendingTicks;
   }
 
   public get currentDate(): GameDate {

@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 
+import { readKaizuCheckpoint, serializeKaizuCheckpoint } from '../application/domestic/kaizu-restore-contract';
 import { GameDateProgression } from '../application/time/game-date-progression';
 import { shouldAutoPause } from '../application/time/should-auto-pause';
 import { SimulationClock } from '../application/time/simulation-clock';
@@ -29,6 +30,8 @@ export interface GameStateStore {
   readonly initializeKaizuAgriculture: (castle: CastleState, capacities: CastleCapacities, treasury: number) => boolean;
   readonly orderKaizuAgriculture: (request: Omit<AgricultureStart, 'treasury' | 'startedAt'>) => boolean;
   readonly orderKaizuCommerce: (request: Omit<CommerceStart, 'treasury' | 'startedAt'>) => boolean;
+  readonly exportKaizuCheckpoint: () => string | null;
+  readonly restoreKaizuCheckpoint: (wire: string) => boolean;
   readonly initialized: boolean;
   readonly mapDefinition: MapDefinition | null;
   readonly currentDate: GameDate;
@@ -114,6 +117,33 @@ export const useGameStore = create<GameStateStore>((set, get) => {
       });
       if (!result.ok) return false;
       set({ kaizuAgriculture: { ...pilot, castle: result.castle, treasury: result.treasury, task: result.task } });
+      return true;
+    },
+    exportKaizuCheckpoint: () => {
+      const state = get();
+      return state.kaizuAgriculture ? serializeKaizuCheckpoint({
+        ...state.kaizuAgriculture, date: state.currentDate, pendingTicks: state.pendingSimulationTicks,
+      }) : null;
+    },
+    restoreKaizuCheckpoint: (wire) => {
+      let restored: ReturnType<typeof readKaizuCheckpoint>;
+      let nextDateProgression: GameDateProgression;
+      try {
+        restored = readKaizuCheckpoint(wire);
+        nextDateProgression = new GameDateProgression(restored.date, restored.pendingTicks);
+      } catch {
+        // A rejected import keeps the existing clock and trial state intact.
+        return false;
+      }
+      const { date, pendingTicks, ...kaizuAgricultureState } = restored;
+      simulationClock = new SimulationClock(INITIAL_TIME_SCALE);
+      gameDateProgression = nextDateProgression;
+      set({
+        currentDate: date,
+        pendingSimulationTicks: pendingTicks,
+        timeScale: INITIAL_TIME_SCALE,
+        kaizuAgriculture: kaizuAgricultureState,
+      });
       return true;
     },
     initialized: false,

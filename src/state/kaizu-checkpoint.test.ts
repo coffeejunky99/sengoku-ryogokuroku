@@ -1,0 +1,76 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import type { CastleState } from '../domain/castle/castle-state';
+import { SIMULATION_STEP_MS, SIMULATION_TICKS_PER_GAME_DAY } from '../domain/time/simulation-constants';
+import type { CastleId, ClanId, GeneralId, TaskId } from '../domain/types/ids';
+
+import { useGameStore } from './game-store';
+
+const caps = { agricultureCapacity: 70, commerceCapacity: 65, defenseCapacity: 20, facilitySlots: 1 };
+const castle: CastleState = {
+  castleId: 'castle_kaizu' as CastleId, ownerClanId: 'clan_takeda' as ClanId,
+  governorGeneralId: null, population: 0, agriculture: 40, commerce: 32, defense: 20,
+  troopCount: 0, publicLoyalty: 0, security: 100, training: 0, devastation: 100,
+  facilityIds: [], activeTaskIds: [],
+};
+const order = { id: 'task_commerce' as TaskId, assignedGeneralId: 'general_test' as GeneralId };
+const dayMs = SIMULATION_STEP_MS * SIMULATION_TICKS_PER_GAME_DAY;
+const game = useGameStore.getState;
+const september30 = { year: 1561, month: 9, day: 30 };
+const october1 = { year: 1561, month: 10, day: 1 };
+
+function checkpoint(): string {
+  const data = game().exportKaizuCheckpoint();
+  if (data === null) throw new Error('Expected opt-in Kaizu checkpoint.');
+  return data;
+}
+
+describe('explicit Kaizu in-memory checkpoint', () => {
+  beforeEach(() => { game().resetTime(); });
+
+  it('restores three pending ticks but not partial frame time, pauses, and never double credits', () => {
+    game().initializeKaizuAgriculture(castle, caps, 240);
+    game().consumeSimulationTicks(6 * SIMULATION_TICKS_PER_GAME_DAY);
+    expect(game().orderKaizuCommerce(order)).toBe(true);
+    game().consumeSimulationTicks(23 * SIMULATION_TICKS_PER_GAME_DAY);
+    game().setTimeScale(1);
+    game().advanceTime(dayMs - 1);
+    expect(game().currentDate).toEqual(september30);
+    expect(game().pendingSimulationTicks).toBe(3);
+    const prior = checkpoint();
+
+    game().resetTime();
+    expect(game().exportKaizuCheckpoint()).toBeNull();
+    expect(game().restoreKaizuCheckpoint(prior)).toBe(true);
+    expect(game().timeScale).toBe(0);
+    game().advanceTime(dayMs);
+    expect(game().currentDate).toEqual(september30);
+    game().setTimeScale(1);
+    game().advanceTime(1);
+    expect(game().currentDate).toEqual(september30);
+    game().advanceTime(SIMULATION_STEP_MS - 1);
+    expect(game().currentDate).toEqual(october1);
+    expect(game().kaizuAgriculture).toMatchObject({
+      treasury: 192, lastCreditedMonth: { year: 1561, month: 10 }, castle: { commerce: 39 },
+    });
+    const after = checkpoint();
+    expect(game().restoreKaizuCheckpoint(after)).toBe(true);
+    expect(game().restoreKaizuCheckpoint(after)).toBe(true);
+    expect(game().timeScale).toBe(0);
+    game().setTimeScale(1);
+    game().advanceTime(dayMs);
+    expect(game().currentDate).toEqual({ ...october1, day: 2 });
+    expect(game().kaizuAgriculture).toMatchObject({ treasury: 192, castle: { commerce: 39 } });
+  });
+
+  it('rejects an invalid checkpoint without changing the store or the running frame accumulator', () => {
+    game().initializeKaizuAgriculture(castle, caps, 240);
+    game().setTimeScale(1);
+    game().advanceTime(dayMs - 1);
+    const before = game();
+    expect(game().restoreKaizuCheckpoint(checkpoint().replace('"pendingTicks":3', '"pendingTicks":4'))).toBe(false);
+    expect(game()).toBe(before);
+    game().advanceTime(1);
+    expect(game().currentDate).toEqual({ year: 1561, month: 9, day: 2 });
+  });
+});
