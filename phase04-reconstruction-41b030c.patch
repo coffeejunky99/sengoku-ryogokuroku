@@ -1,0 +1,342 @@
+diff --git a/docs/GDD/GDD.md b/docs/GDD/GDD.md
+index 13a078c53037c8073253d055b3a59909c738b8de..abbaffd94ddf299d523f20eedf97b8e80a84bc07 100644
+--- a/docs/GDD/GDD.md
++++ b/docs/GDD/GDD.md
+@@ -369,6 +369,11 @@ Phase03の時間進行ではRNGを使用しない。RNGは乱数を最初に使
+ 
+ - 担当武将の政治能力が高いほど効果が大きい
+ 
++#### Phase04 開発確認用・海津城のみ
++
++試作の基準は費用80、ゲーム内18日、農業上昇6＋⌊政治÷25⌋（政治0〜100で6〜10）、実際の上昇は城の農業上限まで。同城で進行中の命令は1件まで。上限に達しているときは開始不可。これは海津城の開発確認に限る承認値であり、他の城や本番共通の値ではない。人口回復速度はこの見積もりでは計算しない。
++
++
+ ### 商業振興
+ 
+ - 商業値を上昇させる
+diff --git a/docs/design/data-design.md b/docs/design/data-design.md
+index 38bec137b31770cd9910e84223ba6c1b1a7be1eb..03b13b5db225ee24bb9cc7f1a2d4f021eb399384 100644
+--- a/docs/design/data-design.md
++++ b/docs/design/data-design.md
+@@ -390,6 +390,7 @@ interface MapCastleDefinition {
+ - 施設数はfacilitySlotsを超えない。
+ 
+ - 城主は当該城に所在する同一勢力武将のみ設定可能とする。
++- Phase04のドメイン検証は城の能力範囲・数量・施設枠を検証する。城主の所在と勢力は武将情報を照合する処理で別に検証する。
+ 
+ - 人口、兵士数、資金などの数量は負数を許可しない。
+ 
+diff --git a/docs/design/technical-design.md b/docs/design/technical-design.md
+index 50e9faf2f13f393f68ccc5221e94826f43ee4cb1..f2c37f03544ec953df552d7e5720e275648d68d1 100644
+--- a/docs/design/technical-design.md
++++ b/docs/design/technical-design.md
+@@ -337,7 +337,7 @@ type AutoPauseReason =
+ - 重要通知による自動停止はAutoPauseReasonとsettingsStoreの設定をApplication層で照合する。
+ - 自動停止設定7条件の初期値はすべて`true`とする。
+ - 有効な停止理由では`timeScale`を`0`へ変更し、無効な理由では変更しない。
+-- プレイヤーの意思決定による停止はAutoPauseReasonとは別の共通停止要求契約として扱う。
++- プレイヤーの意思決定による停止はAutoPauseReasonとは別の共通停止要求契約 `requestDecisionPause` として扱う。通知設定に依存せず、未処理のフレーム時間だけを破棄し、処理済みtickとゲーム内日付は保持する。
+ - React画面はgameStoreの時間状態を直接変更せず、Application層の共通停止処理を呼び出す。
+ - 自動停止または意思決定画面の終了後に以前の速度へ自動復帰しない。
+ 
+diff --git a/src/data/pilots/kaizu-agriculture.json b/src/data/pilots/kaizu-agriculture.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..fd5f58d7f3120c6278a0a2c89c8f227326b06df1
+--- /dev/null
++++ b/src/data/pilots/kaizu-agriculture.json
+@@ -0,0 +1,7 @@
++{
++  "castleId": "castle_kaizu",
++  "cost": 80,
++  "durationDays": 18,
++  "baseGain": 6,
++  "politicsPerBonus": 25
++}
+diff --git a/src/domain/castle/castle-state.test.ts b/src/domain/castle/castle-state.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..09d0e0f4b1853f08a027f22f8454fd4554af5f7d
+--- /dev/null
++++ b/src/domain/castle/castle-state.test.ts
+@@ -0,0 +1,36 @@
++import { describe, expect, it } from 'vitest';
++
++import type { CastleId, ClanId, FacilityId } from '../types/ids';
++
++import { InvalidCastleStateError, validateCastleState, type CastleState } from './castle-state';
++
++const caps = { agricultureCapacity: 70, commerceCapacity: 65, defenseCapacity: 20, facilitySlots: 1 };
++const facility = 'facility_market' as FacilityId;
++const sample: CastleState = {
++  castleId: 'castle_kaizu' as CastleId, ownerClanId: 'clan_takeda' as ClanId,
++  governorGeneralId: null, population: 0, agriculture: 70, commerce: 65, defense: 20,
++  troopCount: 0, publicLoyalty: 0, security: 100, training: 0, devastation: 100,
++  facilityIds: [facility], activeTaskIds: [],
++};
++
++describe('CastleState local constraints', () => {
++  it('allows zero quantities and exact caps', () => {
++    expect(() => { validateCastleState(sample, caps); }).not.toThrow();
++  });
++
++  it.each([
++    ['population', -1], ['troopCount', -1], ['agriculture', 71], ['commerce', 66],
++    ['defense', 21], ['publicLoyalty', -1], ['security', 101], ['training', NaN],
++    ['devastation', Infinity],
++  ] as const)('rejects %s = %s', (key, value) => {
++    expect(() => { validateCastleState({ ...sample, [key]: value }, caps); }).toThrow(new InvalidCastleStateError(key));
++  });
++
++  it('rejects occupied slots beyond the castle capacity', () => {
++    expect(() => { validateCastleState(sample, { ...caps, facilitySlots: 0 }); }).toThrow(new InvalidCastleStateError('facilityIds'));
++  });
++
++  it('rejects invalid capacity even if currently unoccupied', () => {
++    expect(() => { validateCastleState(sample, { ...caps, commerceCapacity: NaN }); }).toThrow(new InvalidCastleStateError('commerceCapacity'));
++  });
++});
+diff --git a/src/domain/castle/castle-state.ts b/src/domain/castle/castle-state.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..e5617b3e9545276c0f14531fc02dcaa4dcbfa3ae
+--- /dev/null
++++ b/src/domain/castle/castle-state.ts
+@@ -0,0 +1,58 @@
++import type { CastleId, ClanId, FacilityId, GeneralId, TaskId } from '../types/ids';
++
++const STAT_MAX = 100;
++
++export interface CastleState {
++  readonly castleId: CastleId;
++  readonly ownerClanId: ClanId;
++  readonly governorGeneralId: GeneralId | null;
++  readonly population: number;
++  readonly agriculture: number;
++  readonly commerce: number;
++  readonly publicLoyalty: number;
++  readonly security: number;
++  readonly defense: number;
++  readonly troopCount: number;
++  readonly training: number;
++  readonly devastation: number;
++  readonly facilityIds: readonly FacilityId[];
++  readonly activeTaskIds: readonly TaskId[];
++}
++
++export interface CastleCapacities {
++  readonly agricultureCapacity: number;
++  readonly commerceCapacity: number;
++  readonly defenseCapacity: number;
++  readonly facilitySlots: number;
++}
++
++export class InvalidCastleStateError extends Error {
++  public constructor(field: string) {
++    super(`Invalid castle field: ${field}`);
++    this.name = 'InvalidCastleStateError';
++  }
++}
++
++function requireRange(field: string, value: number, max = Number.POSITIVE_INFINITY): void {
++  if (!Number.isFinite(value) || value < 0 || value > max) throw new InvalidCastleStateError(field);
++}
++
++/** Validates local limits only. Governor eligibility needs officer location and allegiance. */
++export function validateCastleState(state: CastleState, caps: CastleCapacities): void {
++  requireRange('agricultureCapacity', caps.agricultureCapacity);
++  requireRange('commerceCapacity', caps.commerceCapacity);
++  requireRange('defenseCapacity', caps.defenseCapacity);
++  requireRange('facilitySlots', caps.facilitySlots);
++  if (!Number.isInteger(caps.facilitySlots)) throw new InvalidCastleStateError('facilitySlots');
++
++  requireRange('population', state.population);
++  requireRange('troopCount', state.troopCount);
++  requireRange('agriculture', state.agriculture, caps.agricultureCapacity);
++  requireRange('commerce', state.commerce, caps.commerceCapacity);
++  requireRange('defense', state.defense, caps.defenseCapacity);
++  requireRange('publicLoyalty', state.publicLoyalty, STAT_MAX);
++  requireRange('security', state.security, STAT_MAX);
++  requireRange('training', state.training, STAT_MAX);
++  requireRange('devastation', state.devastation, STAT_MAX);
++  requireRange('facilityIds', state.facilityIds.length, caps.facilitySlots);
++}
+diff --git a/src/domain/domestic/agriculture-preview.test.ts b/src/domain/domestic/agriculture-preview.test.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..f34b413fd2394c4e0e6d8763f6f79512e3f2ec17
+--- /dev/null
++++ b/src/domain/domestic/agriculture-preview.test.ts
+@@ -0,0 +1,42 @@
++import { describe, expect, it } from 'vitest';
++
++import pilot from '../../data/pilots/kaizu-agriculture.json';
++import type { CastleState } from '../castle/castle-state';
++import type { CastleId, ClanId, TaskId } from '../types/ids';
++
++import { previewAgriculture } from './agriculture-preview';
++
++const caps = { agricultureCapacity: 70, commerceCapacity: 65, defenseCapacity: 20, facilitySlots: 1 };
++const castle: CastleState = {
++  castleId: 'castle_kaizu' as CastleId, ownerClanId: 'clan_takeda' as ClanId,
++  governorGeneralId: null, population: 0, agriculture: 40, commerce: 32, defense: 20,
++  troopCount: 0, publicLoyalty: 0, security: 100, training: 0, devastation: 100,
++  facilityIds: [], activeTaskIds: [],
++};
++
++describe('Kaizu agriculture preview', () => {
++  it.each([[0, 6], [24, 6], [25, 7], [50, 8], [100, 10]])('politics %i gives %i', (politics, gain) => {
++    expect(previewAgriculture(castle, caps, 80, politics, pilot)).toEqual({
++      ok: true, cost: 80, durationDays: 18, gain,
++    });
++  });
++
++  it('clips to capacity without changing the castle', () => {
++    const limited = { ...castle, agriculture: 69 };
++    expect(previewAgriculture(limited, caps, 240, 100, pilot)).toMatchObject({ ok: true, gain: 1 });
++    expect(limited.agriculture).toBe(69);
++  });
++
++  it('rejects insufficient funds, full capacity and a busy castle', () => {
++    expect(previewAgriculture(castle, caps, 79, 50, pilot)).toEqual({ ok: false, reason: 'insufficient_funds' });
++    expect(previewAgriculture({ ...castle, agriculture: 70 }, caps, 240, 50, pilot)).toEqual({ ok: false, reason: 'capacity' });
++    expect(previewAgriculture({ ...castle, activeTaskIds: ['task_busy' as TaskId] }, caps, 240, 50, pilot))
++      .toEqual({ ok: false, reason: 'busy' });
++  });
++
++  it('rejects non-Kaizu inputs and invalid political ability', () => {
++    expect(previewAgriculture({ ...castle, castleId: 'castle_kofu' as CastleId }, caps, 240, 50, pilot))
++      .toEqual({ ok: false, reason: 'not_pilot_castle' });
++    expect(previewAgriculture(castle, caps, 240, 101, pilot)).toEqual({ ok: false, reason: 'invalid_input' });
++  });
++});
+diff --git a/src/domain/domestic/agriculture-preview.ts b/src/domain/domestic/agriculture-preview.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..b2e1b9f460fb1e9537549ddcef01b263ef554fb4
+--- /dev/null
++++ b/src/domain/domestic/agriculture-preview.ts
+@@ -0,0 +1,42 @@
++import { validateCastleState, type CastleCapacities, type CastleState } from '../castle/castle-state';
++
++export interface AgriculturePilot {
++  readonly castleId: string;
++  readonly cost: number;
++  readonly durationDays: number;
++  readonly baseGain: number;
++  readonly politicsPerBonus: number;
++}
++
++export type AgriculturePreview =
++  | { readonly ok: true; readonly cost: number; readonly durationDays: number; readonly gain: number }
++  | { readonly ok: false; readonly reason: 'not_pilot_castle' | 'busy' | 'capacity' | 'insufficient_funds' | 'invalid_input' };
++
++const MAX_POLITICS = 100;
++const positiveInteger = (n: number): boolean => Number.isSafeInteger(n) && n > 0;
++
++export function previewAgriculture(
++  state: CastleState,
++  capacities: CastleCapacities,
++  treasury: number,
++  politics: number,
++  pilot: AgriculturePilot,
++): AgriculturePreview {
++  if (state.castleId !== pilot.castleId) return { ok: false, reason: 'not_pilot_castle' };
++  validateCastleState(state, capacities);
++  if (!Number.isFinite(treasury) || treasury < 0 || !Number.isSafeInteger(politics) ||
++      politics < 0 || politics > MAX_POLITICS || !positiveInteger(pilot.cost) ||
++      !positiveInteger(pilot.durationDays) || !positiveInteger(pilot.baseGain) ||
++      !positiveInteger(pilot.politicsPerBonus)) return { ok: false, reason: 'invalid_input' };
++  if (state.activeTaskIds.length > 0) return { ok: false, reason: 'busy' };
++  const remaining = capacities.agricultureCapacity - state.agriculture;
++  if (remaining <= 0) return { ok: false, reason: 'capacity' };
++  if (treasury < pilot.cost) return { ok: false, reason: 'insufficient_funds' };
++
++  return {
++    ok: true,
++    cost: pilot.cost,
++    durationDays: pilot.durationDays,
++    gain: Math.min(remaining, pilot.baseGain + Math.floor(politics / pilot.politicsPerBonus)),
++  };
++}
+diff --git a/src/domain/types/ids.ts b/src/domain/types/ids.ts
+index 3f818fe08ca28be0528c403a17abb6ec52a495e4..8e8502e6a267f53bba020c166e05b3ae632a23a9 100644
+--- a/src/domain/types/ids.ts
++++ b/src/domain/types/ids.ts
+@@ -7,3 +7,6 @@ export type Brand<TValue, TBrand extends string> = TValue & {
+ export type ClanId = Brand<string, 'ClanId'>;
+ export type CastleId = Brand<string, 'CastleId'>;
+ export type RouteId = Brand<string, 'RouteId'>;
++export type GeneralId = Brand<string, 'GeneralId'>;
++export type FacilityId = Brand<string, 'FacilityId'>;
++export type TaskId = Brand<string, 'TaskId'>;
+diff --git a/src/state/game-store.test.ts b/src/state/game-store.test.ts
+index db32e9bafae89d86c5e19ce107b8ec22c3a9f339..d26085063ac9712fc4d9fb52dd9e3d892e74687e 100644
+--- a/src/state/game-store.test.ts
++++ b/src/state/game-store.test.ts
+@@ -78,6 +78,29 @@ describe('game store time state', () => {
+     expect(useGameStore.getState().pendingSimulationTicks).toBe(0);
+   });
+ 
++  it('pauses for a player decision without consulting notification settings', () => {
++    useSettingsStore.getState().setAutoPauseSetting('battleStart', false);
++    const store = useGameStore.getState();
++    store.setTimeScale(1);
++    store.advanceTime(REAL_MILLISECONDS_PER_GAME_DAY + SIMULATION_STEP_MS * 2 - 1);
++    const before = useGameStore.getState();
++
++    store.requestDecisionPause();
++    store.requestDecisionPause();
++    store.advanceTime(REAL_MILLISECONDS_PER_GAME_DAY);
++    const paused = useGameStore.getState();
++    expect(paused.timeScale).toBe(0);
++    expect(paused.currentDate).toEqual(before.currentDate);
++    expect(paused.pendingSimulationTicks).toBe(1);
++    expect(paused.lastAutoPauseReason).toBeNull();
++
++    store.setTimeScale(1);
++    store.advanceTime(1);
++    expect(useGameStore.getState().pendingSimulationTicks).toBe(1);
++    store.advanceTime(SIMULATION_STEP_MS - 1);
++    expect(useGameStore.getState().pendingSimulationTicks).toBe(2);
++  });
++
+   it('pauses for background without changing the date or pending ticks', () => {
+     const pendingTicks = 1;
+     useGameStore.getState().setTimeScale(1);
+diff --git a/src/state/game-store.ts b/src/state/game-store.ts
+index d80fc9970869d2375fbcd1a20e45ffb0a80197e0..5ea2407310d41e4dd03afaf9559993364acee1b3 100644
+--- a/src/state/game-store.ts
++++ b/src/state/game-store.ts
+@@ -24,6 +24,7 @@ export interface GameStateStore {
+   readonly setTimeScale: (timeScale: TimeScale) => void;
+   readonly advanceTime: (deltaMs: number) => void;
+   readonly consumeSimulationTicks: (ticks: number) => void;
++  readonly requestDecisionPause: () => void;
+   readonly pauseForBackground: () => void;
+   readonly requestAutoPause: (reason: AutoPauseReason) => boolean;
+   readonly resetTime: () => void;
+@@ -49,6 +50,13 @@ export const useGameStore = create<GameStateStore>((set, get) => {
+     }
+   };
+ 
++  const pauseWithoutNotification = (): void => {
++    simulationClock.pauseAndClearAccumulator();
++    if (get().timeScale !== simulationClock.timeScale) {
++      set({ timeScale: simulationClock.timeScale });
++    }
++  };
++
+   return {
+     initialized: false,
+     mapDefinition: null,
+@@ -75,12 +83,8 @@ export const useGameStore = create<GameStateStore>((set, get) => {
+       }
+     },
+     consumeSimulationTicks: consumeTicks,
+-    pauseForBackground: () => {
+-      simulationClock.pauseAndClearAccumulator();
+-      if (get().timeScale !== simulationClock.timeScale) {
+-        set({ timeScale: simulationClock.timeScale });
+-      }
+-    },
++    requestDecisionPause: pauseWithoutNotification,
++    pauseForBackground: pauseWithoutNotification,
+     requestAutoPause: (reason) => {
+       const settings = useSettingsStore.getState().autoPauseSettings;
+       if (!shouldAutoPause(settings, reason)) {
