@@ -1,0 +1,61 @@
+import kaizuAgriculture from '../../data/pilots/kaizu-agriculture.json';
+import { previewAgriculture, type AgriculturePreview } from '../../domain/domestic/agriculture-preview';
+import { addDay, type GameDate } from '../../domain/time/game-date';
+import type { CastleId } from '../../domain/types/ids';
+import type { GameStateStore } from '../game-store';
+
+type KaizuOrderView =
+  | { readonly status: 'none' }
+  | { readonly status: 'active'; readonly dueDate: GameDate; readonly remainingDays: number }
+  | { readonly status: 'completed'; readonly dueDate: GameDate };
+
+export interface KaizuAgricultureView {
+  readonly agriculture: number;
+  readonly agricultureCapacity: number;
+  readonly treasury: number;
+  readonly preview: AgriculturePreview;
+  readonly order: KaizuOrderView;
+}
+
+/** Only opted-in Kaizu data is projected; presentation code does not calculate rules. */
+export function selectKaizuAgriculture(
+  state: GameStateStore, selectedCastleId: CastleId | null, politics: number,
+): KaizuAgricultureView | null {
+  const pilot = state.kaizuAgriculture;
+  if (selectedCastleId === null || selectedCastleId !== pilot?.castle.castleId) return null;
+
+  const task = pilot.task;
+  let order: KaizuOrderView = { status: 'none' };
+  if (task?.status === 'active') {
+    order = {
+      status: 'active',
+      dueDate: task.completesAt,
+      remainingDays: remainingDays(state.currentDate, task.completesAt),
+    };
+  } else if (task?.status === 'completed') {
+    order = { status: 'completed', dueDate: task.completesAt };
+  }
+
+  return {
+    agriculture: pilot.castle.agriculture,
+    agricultureCapacity: pilot.capacities.agricultureCapacity,
+    treasury: pilot.treasury,
+    preview: previewAgriculture(pilot.castle, pilot.capacities, pilot.treasury, politics, kaizuAgriculture),
+    order,
+  };
+}
+
+function remainingDays(current: GameDate, due: GameDate): number {
+  let cursor = current;
+  let days = 0;
+  // A trial order lasts at most one configured estimate; never traverse an unbounded date range.
+  while (days < kaizuAgriculture.durationDays && isBefore(cursor, due)) {
+    cursor = addDay(cursor);
+    days += 1;
+  }
+  return days;
+}
+
+function isBefore(a: GameDate, b: GameDate): boolean {
+  return (a.year - b.year || a.month - b.month || a.day - b.day) < 0;
+}

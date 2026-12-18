@@ -1,0 +1,59 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import type { CastleState } from '../../domain/castle/castle-state';
+import { SIMULATION_TICKS_PER_GAME_DAY } from '../../domain/time/simulation-constants';
+import type { CastleId, ClanId, GeneralId, TaskId } from '../../domain/types/ids';
+import { useGameStore } from '../game-store';
+
+import { selectKaizuAgriculture } from './kaizu-agriculture-selectors';
+
+const castleId = 'castle_kaizu' as CastleId;
+const caps = { agricultureCapacity: 70, commerceCapacity: 65, defenseCapacity: 20, facilitySlots: 1 };
+const castle: CastleState = {
+  castleId, ownerClanId: 'clan_takeda' as ClanId,
+  governorGeneralId: null, population: 0, agriculture: 40, commerce: 32, defense: 20,
+  troopCount: 0, publicLoyalty: 0, security: 100, training: 0, devastation: 100,
+  facilityIds: [], activeTaskIds: [],
+};
+const request = { id: 'task_first' as TaskId, assignedGeneralId: 'general_test' as GeneralId, politics: 50 };
+const store = useGameStore.getState;
+const view = () => selectKaizuAgriculture(store(), castleId, request.politics);
+const advanceDays = (days: number): void => { store().consumeSimulationTicks(days * SIMULATION_TICKS_PER_GAME_DAY); };
+
+describe('Kaizu agriculture read-only view', () => {
+  beforeEach(() => { store().resetTime(); });
+
+  it('never exposes an inactive pilot, a missing selection, or other castles', () => {
+    expect(view()).toBeNull();
+    store().initializeKaizuAgriculture(castle, caps, 240);
+    expect(selectKaizuAgriculture(store(), null, 50)).toBeNull();
+    expect(selectKaizuAgriculture(store(), 'castle_kofu' as CastleId, 50)).toBeNull();
+  });
+
+  it('shows an estimate without mutating the balance or order', () => {
+    store().initializeKaizuAgriculture(castle, caps, 240);
+    expect(view()).toEqual({
+      agriculture: 40, agricultureCapacity: 70, treasury: 240,
+      preview: { ok: true, cost: 80, durationDays: 18, gain: 8 },
+      order: { status: 'none' },
+    });
+    expect(store().kaizuAgriculture?.task).toBeNull();
+  });
+
+  it('projects dates across a month boundary and completion on the due day', () => {
+    store().initializeKaizuAgriculture(castle, caps, 240);
+    advanceDays(29);
+    store().orderKaizuAgriculture(request);
+    const dueDate = { year: 1561, month: 10, day: 18 };
+    expect(view()).toMatchObject({
+      treasury: 160, preview: { ok: false, reason: 'busy' },
+      order: { status: 'active', dueDate, remainingDays: 18 },
+    });
+    advanceDays(17);
+    expect(view()?.order).toEqual({ status: 'active', dueDate, remainingDays: 1 });
+    advanceDays(1);
+    expect(view()).toMatchObject({
+      agriculture: 48, treasury: 160, order: { status: 'completed', dueDate },
+    });
+  });
+});
