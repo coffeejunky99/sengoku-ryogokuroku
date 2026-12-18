@@ -1,0 +1,54 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import type { CastleState } from '../domain/castle/castle-state';
+import { SIMULATION_STEP_MS, SIMULATION_TICKS_PER_GAME_DAY } from '../domain/time/simulation-constants';
+import type { CastleId, ClanId, GeneralId, TaskId } from '../domain/types/ids';
+
+import { useGameStore } from './game-store';
+
+const caps = { agricultureCapacity: 70, commerceCapacity: 65, defenseCapacity: 20, facilitySlots: 1 };
+const castle: CastleState = {
+  castleId: 'castle_kaizu' as CastleId, ownerClanId: 'clan_takeda' as ClanId,
+  governorGeneralId: null, population: 0, agriculture: 40, commerce: 32, defense: 20,
+  troopCount: 0, publicLoyalty: 0, security: 100, training: 0, devastation: 100,
+  facilityIds: [], activeTaskIds: [],
+};
+const order = { id: 'task_first' as TaskId, assignedGeneralId: 'general_test' as GeneralId, politics: 50 };
+const dayMs = SIMULATION_STEP_MS * SIMULATION_TICKS_PER_GAME_DAY;
+const game = useGameStore.getState;
+
+describe('Kaizu agriculture game clock integration', () => {
+  beforeEach(() => { game().resetTime(); });
+
+  it('charges once and only applies at the completion date, after paused time is ignored', () => {
+    expect(game().initializeKaizuAgriculture(castle, caps, 240)).toBe(true);
+    expect(game().orderKaizuAgriculture(order)).toBe(true);
+    expect(game().orderKaizuAgriculture({ ...order, id: 'task_busy' as TaskId })).toBe(false);
+    expect(game().kaizuAgriculture).toMatchObject({ treasury: 160, castle: { agriculture: 40 } });
+    game().advanceTime(dayMs);
+    expect(game().currentDate).toEqual({ year: 1561, month: 9, day: 1 });
+    game().setTimeScale(1);
+    for (let completed = 0; completed < 17; completed += 1) game().advanceTime(dayMs);
+    expect(game().kaizuAgriculture?.task?.status).toBe('active');
+    game().advanceTime(dayMs - 1);
+    expect(game().kaizuAgriculture?.castle.agriculture).toBe(40);
+    game().advanceTime(1);
+    expect(game().currentDate).toEqual({ year: 1561, month: 9, day: 19 });
+    expect(game().kaizuAgriculture).toMatchObject({
+      treasury: 160, castle: { agriculture: 48, activeTaskIds: [] }, task: { status: 'completed' },
+    });
+    expect(game().orderKaizuAgriculture(order)).toBe(false);
+    game().advanceTime(dayMs);
+    expect(game().kaizuAgriculture?.castle.agriculture).toBe(48);
+  });
+
+  it('leaves normal startup and reset free of trial state and rejects non-Kaizu initialization', () => {
+    expect(game().kaizuAgriculture).toBeNull();
+    expect(game().orderKaizuAgriculture(order)).toBe(false);
+    expect(game().initializeKaizuAgriculture({ ...castle, castleId: 'castle_kofu' as CastleId }, caps, 240)).toBe(false);
+    expect(game().initializeKaizuAgriculture(castle, caps, 240)).toBe(true);
+    expect(game().initializeKaizuAgriculture(castle, caps, 240)).toBe(false);
+    game().resetTime();
+    expect(game().kaizuAgriculture).toBeNull();
+  });
+});
