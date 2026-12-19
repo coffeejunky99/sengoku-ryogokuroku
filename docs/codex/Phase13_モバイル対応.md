@@ -42,7 +42,7 @@ GDDに存在しない仕様は実装しない。
 - Android build
 - タッチ操作
 - safe area
-- 画面回転対応
+- 画面回転時の状態維持。GDD §25に従い縦画面が基本で、合戦の横画面は検討事項に留める
 - バックグラウンド停止
 - 復帰
 - SQLite実機確認
@@ -98,7 +98,7 @@ GDDに存在しない仕様は実装しない。
 ## 9. テスト内容
 
 ### Automated
-- mobile viewport E2E
+- mobile viewport E2E（物理iOS／Androidの手動確認とは別に記録）
 - safe area
 - touch操作
 - orientation変更時状態維持
