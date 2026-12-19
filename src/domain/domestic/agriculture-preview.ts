@@ -1,4 +1,4 @@
-import { validateCastleState, type CastleCapacities, type CastleState } from '../castle/castle-state';
+import { InvalidCastleStateError, validateCastleState, type CastleCapacities, type CastleState } from '../castle/castle-state';
 
 export interface AgriculturePilot {
   readonly castleId: string;
@@ -41,7 +41,12 @@ export function previewAgriculture(
   pilot: AgriculturePilot,
 ): AgriculturePreview {
   if (state.castleId !== pilot.castleId) return { ok: false, reason: 'not_pilot_castle' };
-  validateCastleState(state, capacities);
+  try {
+    validateCastleState(state, capacities);
+  } catch (error) {
+    if (error instanceof InvalidCastleStateError) return { ok: false, reason: 'invalid_input' };
+    throw error;
+  }
   if (!Number.isFinite(treasury) || treasury < 0 || !Number.isSafeInteger(politics) ||
       politics < 0 || politics > MAX_POLITICS || !positiveInteger(pilot.cost) ||
       !positiveInteger(pilot.durationDays) || !positiveInteger(pilot.baseGain) ||

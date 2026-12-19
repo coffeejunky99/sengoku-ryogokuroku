@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import pilot from '../../data/pilots/kaizu-agriculture.json';
 import type { CastleState } from '../castle/castle-state';
-import type { CastleId, ClanId, TaskId } from '../types/ids';
+import type { CastleId, ClanId, GeneralId, TaskId } from '../types/ids';
 
 import { previewAgriculture } from './agriculture-preview';
+import { startAgriculture } from './agriculture-task';
+import { previewCommerce, startCommerce } from './commerce-task';
 
 const caps = { agricultureCapacity: 70, commerceCapacity: 65, defenseCapacity: 20, facilitySlots: 1 };
 const castle: CastleState = {
@@ -38,5 +40,26 @@ describe('Kaizu agriculture preview', () => {
     expect(previewAgriculture({ ...castle, castleId: 'castle_kofu' as CastleId }, caps, 240, 50, pilot))
       .toEqual({ ok: false, reason: 'not_pilot_castle' });
     expect(previewAgriculture(castle, caps, 240, 101, pilot)).toEqual({ ok: false, reason: 'invalid_input' });
+  });
+});
+
+describe('invalid Kaizu state in order estimates and starts', () => {
+  it.each([
+    ['an out-of-bounds castle stat', { ...castle, agriculture: caps.agricultureCapacity + 1 }, caps],
+    ['invalid facility capacity', castle, { ...caps, facilitySlots: 0.5 }],
+  ])('rejects %s consistently for both orders', (_reason, input, capacities) => {
+    const request = {
+      id: 'task_new' as TaskId,
+      assignedGeneralId: 'general_test' as GeneralId,
+      startedAt: { year: 1561, month: 9, day: 1 },
+      treasury: 240,
+      politics: 50,
+    };
+    const rejected = { ok: false, reason: 'invalid_input' };
+    expect(previewAgriculture(input, capacities, request.treasury, request.politics, pilot)).toEqual(rejected);
+    expect(startAgriculture(input, capacities, pilot, request)).toEqual(rejected);
+    expect(previewCommerce(input, capacities, request.treasury)).toEqual(rejected);
+    expect(startCommerce(input, capacities, request)).toEqual(rejected);
+    expect(input.activeTaskIds).toEqual([]);
   });
 });

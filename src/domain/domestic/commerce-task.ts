@@ -1,5 +1,5 @@
 import pilot from '../../data/pilots/kaizu-commerce.json';
-import { validateCastleState, type CastleCapacities, type CastleState } from '../castle/castle-state';
+import { InvalidCastleStateError, validateCastleState, type CastleCapacities, type CastleState } from '../castle/castle-state';
 import { addDay, createGameDate, type GameDate } from '../time/game-date';
 import type { CastleId, GeneralId, TaskId } from '../types/ids';
 
@@ -28,7 +28,12 @@ export type CommercePreview =
 
 export function previewCommerce(castle: CastleState, caps: CastleCapacities, treasury: number): CommercePreview {
   if (castle.castleId !== pilot.castleId) return { ok: false, reason: 'not_pilot_castle' };
-  validateCastleState(castle, caps);
+  try {
+    validateCastleState(castle, caps);
+  } catch (error) {
+    if (error instanceof InvalidCastleStateError) return { ok: false, reason: 'invalid_input' };
+    throw error;
+  }
   // This pilot has no defined facility/port modifier path; refuse other configurations.
   if (!supportsKaizuCommerceConfiguration(castle, caps)) {
     return { ok: false, reason: 'unsupported_configuration' };
