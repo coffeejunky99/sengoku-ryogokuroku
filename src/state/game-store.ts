@@ -5,7 +5,7 @@ import { GameDateProgression } from '../application/time/game-date-progression';
 import { shouldAutoPause } from '../application/time/should-auto-pause';
 import { SimulationClock } from '../application/time/simulation-clock';
 import kaizuAgriculture from '../data/pilots/kaizu-agriculture.json';
-import { validateCastleState, type CastleCapacities, type CastleState } from '../domain/castle/castle-state';
+import { InvalidCastleStateError, validateCastleState, type CastleCapacities, type CastleState } from '../domain/castle/castle-state';
 import { completeAgriculture, startAgriculture, type AgricultureStart, type AgricultureTask } from '../domain/domestic/agriculture-task';
 import { completeCommerce, startCommerce, type CommerceStart, type CommerceTask } from '../domain/domestic/commerce-task';
 import { creditKaizuMonth, type KaizuLedger } from '../domain/domestic/kaizu-monthly-credit';
@@ -85,7 +85,12 @@ export const useGameStore = create<GameStateStore>((set, get) => {
     initializeKaizuAgriculture: (castle, capacities, treasury) => {
       if (get().kaizuAgriculture || castle.castleId !== kaizuAgriculture.castleId ||
           castle.activeTaskIds.length > 0 || !Number.isFinite(treasury) || treasury < 0) return false;
-      validateCastleState(castle, capacities);
+      try {
+        validateCastleState(castle, capacities);
+      } catch (error) {
+        if (error instanceof InvalidCastleStateError) return false;
+        throw error;
+      }
       set({
         kaizuAgriculture: {
           castle: { ...castle, facilityIds: [...castle.facilityIds], activeTaskIds: [] },

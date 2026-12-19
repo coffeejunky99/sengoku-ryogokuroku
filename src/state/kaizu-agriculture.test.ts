@@ -83,4 +83,22 @@ describe('Kaizu agriculture game clock integration', () => {
     game().resetTime();
     expect(game().kaizuAgriculture).toBeNull();
   });
+  it('rejects invalid trial seed values without touching the clock or occupying the trial slot', () => {
+    game().setTimeScale(1);
+    game().advanceTime(SIMULATION_STEP_MS);
+    const before = game();
+    for (const input of [
+      { ...castle, commerce: caps.commerceCapacity + 1 },
+      { ...castle, publicLoyalty: -1 },
+      { ...castle, security: Number.NaN },
+    ]) {
+      expect(game().initializeKaizuAgriculture(input, caps, 240)).toBe(false);
+      expect(game()).toBe(before);
+    }
+    expect(game().initializeKaizuAgriculture(castle, { ...caps, facilitySlots: 0.5 }, 240)).toBe(false);
+    expect(game()).toBe(before);
+    expect(game().initializeKaizuAgriculture(castle, caps, 240)).toBe(true);
+    expect(game().pendingSimulationTicks).toBe(before.pendingSimulationTicks);
+    expect(game().timeScale).toBe(before.timeScale);
+  });
 });
