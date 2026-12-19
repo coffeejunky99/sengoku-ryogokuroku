@@ -2,7 +2,7 @@ import kaizu from '../../data/pilots/kaizu-agriculture.json';
 import commerce from '../../data/pilots/kaizu-commerce.json';
 import { validateCastleState, type CastleCapacities, type CastleState } from '../../domain/castle/castle-state';
 import type { AgricultureTask } from '../../domain/domestic/agriculture-task';
-import type { CommerceTask } from '../../domain/domestic/commerce-task';
+import { supportsKaizuCommerceConfiguration, type CommerceTask } from '../../domain/domestic/commerce-task';
 import type { KaizuLedger } from '../../domain/domestic/kaizu-monthly-credit';
 import { addDay, createGameDate, type GameDate } from '../../domain/time/game-date';
 import { SIMULATION_TICKS_PER_GAME_DAY } from '../../domain/time/simulation-constants';
@@ -53,6 +53,8 @@ export function readKaizuCheckpoint(wire: string): KaizuCheckpoint {
     lastCreditedMonth = { year: checked.year, month: checked.month };
   }
   const task = fields.task === null ? null : readTask(fields.task, date, castle);
+  // A restored commerce order must remain eligible to finish under the pilot rules.
+  if (task?.type === 'promote_commerce' && !supportsKaizuCommerceConfiguration(castle, capacities)) return invalid();
   if (!task || task.status === 'completed') {
     if (castle.activeTaskIds.length !== 0) return invalid();
   } else if (castle.activeTaskIds.length !== 1 || castle.activeTaskIds[0] !== task.id) return invalid();

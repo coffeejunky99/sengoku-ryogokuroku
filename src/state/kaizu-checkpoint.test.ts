@@ -101,6 +101,21 @@ describe('explicit Kaizu in-memory checkpoint', () => {
     });
   });
 
+  it('keeps the original order runnable when a restore tries to add a facility to the commerce pilot', () => {
+    game().initializeKaizuAgriculture(castle, caps, 240);
+    expect(game().orderKaizuCommerce(order)).toBe(true);
+    const wire = checkpoint();
+    expect(wire).toContain('"facilityIds":[]');
+    const incompatible = wire.replace('"facilityIds":[]', '"facilityIds":["facility_market"]');
+    const before = game();
+    expect(game().restoreKaizuCheckpoint(incompatible)).toBe(false);
+    expect(game()).toBe(before);
+    game().consumeSimulationTicks(24 * SIMULATION_TICKS_PER_GAME_DAY);
+    expect(game().kaizuAgriculture).toMatchObject({
+      treasury: 140, castle: { commerce: 39, activeTaskIds: [] },
+    });
+  });
+
   it('rejects an invalid checkpoint without changing the store or the running frame accumulator', () => {
     game().initializeKaizuAgriculture(castle, caps, 240);
     game().setTimeScale(1);
