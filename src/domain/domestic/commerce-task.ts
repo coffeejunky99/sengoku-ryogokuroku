@@ -30,7 +30,7 @@ export function previewCommerce(castle: CastleState, caps: CastleCapacities, tre
   if (castle.castleId !== pilot.castleId) return { ok: false, reason: 'not_pilot_castle' };
   validateCastleState(castle, caps);
   // This pilot has no defined facility/port modifier path; refuse other configurations.
-  if (castle.facilityIds.length > 0 || caps.commerceCapacity !== pilot.commerceCapacity) {
+  if (!supportsPilotConfiguration(castle, caps)) {
     return { ok: false, reason: 'unsupported_configuration' };
   }
   if (!Number.isFinite(treasury) || treasury < 0) return { ok: false, reason: 'invalid_input' };
@@ -66,7 +66,7 @@ type Completion = { readonly applied: false } |
   { readonly applied: true; readonly gain: number; readonly castle: CastleState; readonly task: CommerceTask };
 
 export function completeCommerce(castle: CastleState, caps: CastleCapacities, task: CommerceTask, today: GameDate): Completion {
-  if (castle.castleId !== pilot.castleId || task.status !== 'active' || task.castleId !== castle.castleId ||
+  if (castle.castleId !== pilot.castleId || !supportsPilotConfiguration(castle, caps) || task.status !== 'active' || task.castleId !== castle.castleId ||
       !castle.activeTaskIds.includes(task.id)) return { applied: false };
   const date = checkedDate(today);
   const due = checkedDate(task.completesAt);
@@ -80,6 +80,10 @@ export function completeCommerce(castle: CastleState, caps: CastleCapacities, ta
     applied: true, gain, task: { ...task, status: 'completed' },
     castle: { ...castle, commerce: castle.commerce + gain, activeTaskIds: castle.activeTaskIds.filter((id) => id !== task.id) },
   };
+}
+
+function supportsPilotConfiguration(castle: CastleState, caps: CastleCapacities): boolean {
+  return castle.facilityIds.length === 0 && caps.commerceCapacity === pilot.commerceCapacity;
 }
 
 function checkedDate({ year, month, day }: GameDate): GameDate {
