@@ -5,6 +5,7 @@ import { GameDateProgression } from '../application/time/game-date-progression';
 import { shouldAutoPause } from '../application/time/should-auto-pause';
 import { SimulationClock } from '../application/time/simulation-clock';
 import kaizuAgriculture from '../data/pilots/kaizu-agriculture.json';
+import kaizuCommerce from '../data/pilots/kaizu-commerce.json';
 import { InvalidCastleStateError, validateCastleState, type CastleCapacities, type CastleState } from '../domain/castle/castle-state';
 import { completeAgriculture, startAgriculture, type AgricultureStart, type AgricultureTask } from '../domain/domestic/agriculture-task';
 import { completeCommerce, startCommerce, type CommerceStart, type CommerceTask } from '../domain/domestic/commerce-task';
@@ -84,6 +85,7 @@ export const useGameStore = create<GameStateStore>((set, get) => {
     kaizuAgriculture: null,
     initializeKaizuAgriculture: (castle, capacities, treasury) => {
       if (get().kaizuAgriculture || castle.castleId !== kaizuAgriculture.castleId ||
+          capacities.commerceCapacity !== kaizuCommerce.commerceCapacity ||
           castle.activeTaskIds.length > 0 || !Number.isFinite(treasury) || treasury < 0) return false;
       try {
         validateCastleState(castle, capacities);

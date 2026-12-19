@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { readKaizuCheckpoint } from '../application/domestic/kaizu-restore-contract';
 import type { CastleState } from '../domain/castle/castle-state';
 import { SIMULATION_STEP_MS, SIMULATION_TICKS_PER_GAME_DAY } from '../domain/time/simulation-constants';
 import type { CastleId, ClanId, GeneralId, TaskId } from '../domain/types/ids';
@@ -114,6 +115,18 @@ describe('explicit Kaizu in-memory checkpoint', () => {
     expect(game().kaizuAgriculture).toMatchObject({
       treasury: 140, castle: { commerce: 39, activeTaskIds: [] },
     });
+  });
+
+  it('rejects a trial configuration that it cannot export and restore', () => {
+    const before = game();
+    expect(game().initializeKaizuAgriculture(castle, { ...caps, commerceCapacity: caps.commerceCapacity + 1 }, 240)).toBe(false);
+    expect(game()).toBe(before);
+    expect(game().exportKaizuCheckpoint()).toBeNull();
+
+    expect(game().initializeKaizuAgriculture(castle, caps, 240)).toBe(true);
+    const wire = checkpoint();
+    expect(game().restoreKaizuCheckpoint(wire)).toBe(true);
+    expect(readKaizuCheckpoint(checkpoint())).toEqual(readKaizuCheckpoint(wire));
   });
 
   it('rejects an invalid checkpoint without changing the store or the running frame accumulator', () => {
