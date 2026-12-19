@@ -1,6 +1,6 @@
 import { validateCastleState, type CastleCapacities, type CastleState } from '../castle/castle-state';
 import { addDay, createGameDate, type GameDate } from '../time/game-date';
-import type { CastleId, GeneralId, TaskId } from '../types/ids';
+import { hasStableId, type CastleId, type GeneralId, type TaskId } from '../types/ids';
 
 import { previewAgriculture, type AgriculturePilot, type AgriculturePreview } from './agriculture-preview';
 
@@ -30,6 +30,9 @@ type StartResult = Extract<AgriculturePreview, { ok: false }> |
 export function startAgriculture(
   castle: CastleState, caps: CastleCapacities, pilot: AgriculturePilot, request: AgricultureStart,
 ): StartResult {
+  if (!hasStableId(request.id, 'task_') || !hasStableId(request.assignedGeneralId, 'general_')) {
+    return { ok: false, reason: 'invalid_input' };
+  }
   const estimate = previewAgriculture(castle, caps, request.treasury, request.politics, pilot);
   if (!estimate.ok) return estimate;
   const startedAt = checkedDate(request.startedAt);

@@ -10,3 +10,8 @@ export type RouteId = Brand<string, 'RouteId'>;
 export type GeneralId = Brand<string, 'GeneralId'>;
 export type FacilityId = Brand<string, 'FacilityId'>;
 export type TaskId = Brand<string, 'TaskId'>;
+
+/** Check the serialized shape only; existence in master data is a separate constraint. */
+export function hasStableId(value: unknown, prefix: string): value is string {
+  return typeof value === 'string' && value.startsWith(prefix) && /^[a-z0-9_]+$/.test(value.slice(prefix.length));
+}

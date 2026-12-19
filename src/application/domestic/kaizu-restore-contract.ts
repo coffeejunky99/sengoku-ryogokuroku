@@ -7,7 +7,7 @@ import { calculateKaizuCommerceGain, supportsKaizuCommerceConfiguration, type Co
 import type { KaizuLedger } from '../../domain/domestic/kaizu-monthly-credit';
 import { addDay, createGameDate, type GameDate } from '../../domain/time/game-date';
 import { SIMULATION_TICKS_PER_GAME_DAY } from '../../domain/time/simulation-constants';
-import type { Brand } from '../../domain/types/ids';
+import { hasStableId, type Brand } from '../../domain/types/ids';
 
 interface KaizuCheckpoint extends KaizuLedger {
   readonly date: GameDate;
@@ -127,7 +127,7 @@ function number(value: unknown): number {
 }
 
 function id<Name extends string>(value: unknown, prefix: string): Brand<string, Name> {
-  if (typeof value !== 'string' || !value.startsWith(prefix) || !/^[a-z0-9_]+$/.test(value.slice(prefix.length))) return invalid();
+  if (!hasStableId(value, prefix)) return invalid();
   return value as Brand<string, Name>;
 }
 

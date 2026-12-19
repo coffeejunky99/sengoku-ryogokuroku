@@ -100,6 +100,26 @@ describe('Kaizu agriculture game clock integration', () => {
     expect(game().kaizuAgriculture).toMatchObject({ treasury: 55, task: { id: commerce.id, status: 'active' } });
   });
 
+  it('does not debit an order whose identifiers the checkpoint cannot represent', () => {
+    expect(game().initializeKaizuAgriculture(castle, caps, 240)).toBe(true);
+    const before = game();
+    const checkpoint = game().exportKaizuCheckpoint();
+    for (const request of [
+      { ...order, id: 'task_' as TaskId },
+      { ...order, assignedGeneralId: 'general_Invalid' as GeneralId },
+    ]) {
+      expect(game().orderKaizuAgriculture(request)).toBe(false);
+      expect(game().orderKaizuCommerce(request)).toBe(false);
+      expect(game()).toBe(before);
+      expect(game().exportKaizuCheckpoint()).toBe(checkpoint);
+    }
+    expect(game().orderKaizuCommerce(order)).toBe(true);
+    const saved = game().exportKaizuCheckpoint();
+    if (saved === null) throw new Error('Expected a valid Kaizu checkpoint.');
+    expect(game().restoreKaizuCheckpoint(saved)).toBe(true);
+    expect(game().kaizuAgriculture).toMatchObject({ treasury: 140, task: { id: order.id } });
+  });
+
   it('leaves normal startup and reset free of trial state and rejects non-Kaizu initialization', () => {
     expect(game().kaizuAgriculture).toBeNull();
     expect(game().orderKaizuAgriculture(order)).toBe(false);

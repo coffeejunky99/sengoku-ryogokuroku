@@ -1,7 +1,7 @@
 import pilot from '../../data/pilots/kaizu-commerce.json';
 import { InvalidCastleStateError, validateCastleState, type CastleCapacities, type CastleState } from '../castle/castle-state';
 import { addDay, createGameDate, type GameDate } from '../time/game-date';
-import type { CastleId, GeneralId, TaskId } from '../types/ids';
+import { hasStableId, type CastleId, type GeneralId, type TaskId } from '../types/ids';
 
 export interface CommerceTask {
   readonly id: TaskId;
@@ -50,6 +50,9 @@ type StartResult = Extract<CommercePreview, { ok: false }> |
   { readonly ok: true; readonly treasury: number; readonly castle: CastleState; readonly task: CommerceTask };
 
 export function startCommerce(castle: CastleState, caps: CastleCapacities, request: CommerceStart): StartResult {
+  if (!hasStableId(request.id, 'task_') || !hasStableId(request.assignedGeneralId, 'general_')) {
+    return { ok: false, reason: 'invalid_input' };
+  }
   const estimate = previewCommerce(castle, caps, request.treasury);
   if (!estimate.ok) return estimate;
   const startedAt = checkedDate(request.startedAt);
