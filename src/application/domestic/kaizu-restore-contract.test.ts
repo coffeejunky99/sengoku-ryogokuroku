@@ -57,6 +57,22 @@ describe('Phase04 Kaizu trial checkpoint', () => {
     expect(() => serializeKaizuCheckpoint({ ...before, pendingTicks: 4 })).toThrow();
   });
 
+  it('rejects a changed active commerce gain and allows the exact capped gain', () => {
+    const { ok, ...before } = beforeBoundary();
+    expect(ok).toBe(true);
+    const wire = serializeKaizuCheckpoint(before);
+    expect(() => readKaizuCheckpoint(wire.replace('"plannedGain":7', '"plannedGain":1'))).toThrow();
+
+    const capped = startCommerce({ ...castle, commerce: 64 }, capacities, {
+      id: 'task_commerce' as TaskId, assignedGeneralId: 'general_test' as GeneralId,
+      startedAt: { ...sep30, day: 7 }, treasury: 240,
+    });
+    if (!capped.ok) throw new Error(capped.reason);
+    const cappedWire = serializeKaizuCheckpoint({ ...before, castle: capped.castle, task: capped.task });
+    expect(readKaizuCheckpoint(cappedWire).task?.plannedGain).toBe(1);
+    expect(() => readKaizuCheckpoint(cappedWire.replace('"plannedGain":1', '"plannedGain":7'))).toThrow();
+  });
+
   it('rejects another schema, extra properties and invalid time ordering', () => {
     const { ok, ...before } = beforeBoundary();
     expect(ok).toBe(true);

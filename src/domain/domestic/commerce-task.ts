@@ -35,10 +35,10 @@ export function previewCommerce(castle: CastleState, caps: CastleCapacities, tre
   }
   if (!Number.isFinite(treasury) || treasury < 0) return { ok: false, reason: 'invalid_input' };
   if (castle.activeTaskIds.length > 0) return { ok: false, reason: 'busy' };
-  const remaining = caps.commerceCapacity - castle.commerce;
-  if (remaining <= 0) return { ok: false, reason: 'capacity' };
+  const gain = calculateKaizuCommerceGain(castle, caps);
+  if (gain <= 0) return { ok: false, reason: 'capacity' };
   if (treasury < pilot.cost) return { ok: false, reason: 'insufficient_funds' };
-  return { ok: true, cost: pilot.cost, durationDays: pilot.durationDays, gain: Math.min(remaining, pilot.baseGain) };
+  return { ok: true, cost: pilot.cost, durationDays: pilot.durationDays, gain };
 }
 
 type StartResult = Extract<CommercePreview, { ok: false }> |
@@ -80,6 +80,11 @@ export function completeCommerce(castle: CastleState, caps: CastleCapacities, ta
     applied: true, gain, task: { ...task, status: 'completed' },
     castle: { ...castle, commerce: castle.commerce + gain, activeTaskIds: castle.activeTaskIds.filter((id) => id !== task.id) },
   };
+}
+
+/** Estimate from validated stats for an eligible Kaizu commerce configuration. */
+export function calculateKaizuCommerceGain(castle: CastleState, caps: CastleCapacities): number {
+  return Math.min(caps.commerceCapacity - castle.commerce, pilot.baseGain);
 }
 
 export function supportsKaizuCommerceConfiguration(castle: CastleState, caps: CastleCapacities): boolean {
