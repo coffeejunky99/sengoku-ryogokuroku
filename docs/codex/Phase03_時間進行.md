@@ -176,7 +176,7 @@ type TimeScale = 0 | 1 | 2 | 4;
 ### 8.2 background lifecycle
 
 - documentが非表示になった時点で`timeScale`を`0`へ変更する。
-- background移行時はaccumulator、未処理tick、前回frame timestampを破棄する。
+- background移行時はaccumulatorと前回frame timestampを破棄し、未処理のフレーム時間からtickを生成しない。処理済みtickとゲーム内日付は保持する。
 - background滞在時間をゲーム内時間へ加算しない。
 - foreground復帰後も0倍速を維持する。
 - 自動再開しない。
