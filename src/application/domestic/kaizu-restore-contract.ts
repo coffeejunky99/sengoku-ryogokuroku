@@ -48,7 +48,8 @@ export function readKaizuCheckpoint(wire: string): KaizuCheckpoint {
   if (fields.lastCreditedMonth !== null) {
     const token = object(fields.lastCreditedMonth, 'year month');
     const checked = createGameDate(number(token.year), number(token.month), MONTH_START);
-    if (compareDates(checked, date) > 0) return invalid();
+    // An active trial visits every month boundary. Once a credit exists, it must describe the date's month.
+    if (checked.year !== date.year || checked.month !== date.month) return invalid();
     lastCreditedMonth = { year: checked.year, month: checked.month };
   }
   const task = fields.task === null ? null : readTask(fields.task, date, castle);

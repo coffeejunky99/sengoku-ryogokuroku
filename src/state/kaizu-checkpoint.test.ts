@@ -63,6 +63,44 @@ describe('explicit Kaizu in-memory checkpoint', () => {
     expect(game().kaizuAgriculture).toMatchObject({ treasury: 192, castle: { commerce: 39 } });
   });
 
+  it('rejects stale or future credit markers after a multi-day year crossing', () => {
+    game().initializeKaizuAgriculture(castle, caps, 240);
+    game().consumeSimulationTicks(98 * SIMULATION_TICKS_PER_GAME_DAY);
+    expect(game().currentDate).toEqual({ year: 1561, month: 12, day: 8 });
+    expect(game().orderKaizuCommerce(order)).toBe(true);
+    game().consumeSimulationTicks(24 * SIMULATION_TICKS_PER_GAME_DAY);
+    expect(game().currentDate).toEqual({ year: 1562, month: 1, day: 1 });
+    expect(game().kaizuAgriculture).toMatchObject({
+      treasury: 348, lastCreditedMonth: { year: 1562, month: 1 }, castle: { commerce: 39 },
+    });
+    const wire = checkpoint();
+    expect(game().restoreKaizuCheckpoint(wire)).toBe(true);
+    const before = game();
+    for (const token of ['{"year":1561,"month":12}', '{"year":1562,"month":2}']) {
+      expect(game().restoreKaizuCheckpoint(
+        wire.replace('"lastCreditedMonth":{"year":1562,"month":1}', '"lastCreditedMonth":' + token),
+      )).toBe(false);
+      expect(game()).toBe(before);
+    }
+    game().consumeSimulationTicks(SIMULATION_TICKS_PER_GAME_DAY);
+    expect(game().kaizuAgriculture?.treasury).toBe(348);
+  });
+
+  it('accepts explicit first-day opt-in without crediting that same day retroactively', () => {
+    game().consumeSimulationTicks(30 * SIMULATION_TICKS_PER_GAME_DAY);
+    expect(game().currentDate).toEqual(october1);
+    expect(game().initializeKaizuAgriculture(castle, caps, 240)).toBe(true);
+    const wire = checkpoint();
+    expect(wire).toContain('"lastCreditedMonth":null');
+    expect(game().restoreKaizuCheckpoint(wire)).toBe(true);
+    game().consumeSimulationTicks(SIMULATION_TICKS_PER_GAME_DAY);
+    expect(game().kaizuAgriculture).toMatchObject({ treasury: 240, lastCreditedMonth: null });
+    game().consumeSimulationTicks(30 * SIMULATION_TICKS_PER_GAME_DAY);
+    expect(game().kaizuAgriculture).toMatchObject({
+      treasury: 292, lastCreditedMonth: { year: 1561, month: 11 },
+    });
+  });
+
   it('rejects an invalid checkpoint without changing the store or the running frame accumulator', () => {
     game().initializeKaizuAgriculture(castle, caps, 240);
     game().setTimeScale(1);
