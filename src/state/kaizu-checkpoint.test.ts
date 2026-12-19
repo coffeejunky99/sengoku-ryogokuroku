@@ -87,6 +87,38 @@ describe('explicit Kaizu in-memory checkpoint', () => {
     expect(game().kaizuAgriculture?.treasury).toBe(348);
   });
 
+  it('restores a capped agriculture order across the year and pays next month at the completed values', () => {
+    const advanceDays = (days: number) => { game().consumeSimulationTicks(days * SIMULATION_TICKS_PER_GAME_DAY); };
+    const agricultureOrder = { ...order, id: 'task_agriculture' as TaskId, politics: 50 };
+    const january1 = { year: 1562, month: 1, day: 1 };
+    expect(game().initializeKaizuAgriculture({ ...castle, agriculture: 69 }, caps, 240)).toBe(true);
+    advanceDays(104);
+    expect(game().currentDate).toEqual({ year: 1561, month: 12, day: 14 });
+    expect(game().orderKaizuAgriculture(agricultureOrder)).toBe(true);
+    advanceDays(17);
+    const december31 = checkpoint();
+    game().resetTime();
+    expect(game().restoreKaizuCheckpoint(december31)).toBe(true);
+    expect(game().kaizuAgriculture).toMatchObject({ treasury: 358, castle: { agriculture: 69 } });
+    advanceDays(1);
+    expect(game().currentDate).toEqual(january1);
+    expect(game().kaizuAgriculture).toMatchObject({
+      treasury: 424, lastCreditedMonth: { year: 1562, month: 1 },
+      castle: { agriculture: 70, activeTaskIds: [] },
+    });
+    expect(game().restoreKaizuCheckpoint(checkpoint())).toBe(true);
+    expect(game().orderKaizuCommerce(order)).toBe(true);
+    advanceDays(31);
+    expect(game().currentDate).toEqual({ year: 1562, month: 2, day: 1 });
+    expect(game().kaizuAgriculture).toMatchObject({
+      treasury: 398, lastCreditedMonth: { year: 1562, month: 2 },
+      castle: { agriculture: 70, commerce: 39, activeTaskIds: [] },
+    });
+    expect(game().restoreKaizuCheckpoint(checkpoint())).toBe(true);
+    advanceDays(1);
+    expect(game().kaizuAgriculture?.treasury).toBe(398);
+  });
+
   it('accepts explicit first-day opt-in without crediting that same day retroactively', () => {
     game().consumeSimulationTicks(30 * SIMULATION_TICKS_PER_GAME_DAY);
     expect(game().currentDate).toEqual(october1);
