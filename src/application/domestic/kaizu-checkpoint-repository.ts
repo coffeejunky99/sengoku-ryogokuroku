@@ -42,9 +42,9 @@ export function storeKaizuTrialCheckpoint(slot: KaizuTrialMemorySlot, wire: stri
 }
 
 export function readKaizuTrialCheckpoint(slot: KaizuTrialMemorySlot): string | null {
-  const wire = slot.readCurrent();
-  if (wire === null) return null;
   try {
+    const wire = slot.readCurrent();
+    if (wire === null) return null;
     readKaizuCheckpoint(wire);
     return wire;
   } catch {

@@ -63,6 +63,19 @@ describe('Kaizu trial memory slot', () => {
     expect(storeKaizuTrialCheckpoint(slot, checkpoint(240))).toBe(true);
   });
 
+  it('reports an unavailable memory reader without losing the last known good checkpoint', () => {
+    const slot = createKaizuTrialMemorySlot();
+    const saved = checkpoint(192);
+    expect(storeKaizuTrialCheckpoint(slot, saved)).toBe(true);
+    const temporarilyUnavailable = {
+      ...slot,
+      readCurrent: (): never => { throw new Error('test read failure'); },
+    };
+    expect(readKaizuTrialCheckpoint(temporarilyUnavailable)).toBeNull();
+    expect(readKaizuTrialCheckpoint(slot)).toBe(saved);
+    expect(slot.readStaged()).toBeNull();
+  });
+
   it('rejects an invalid already stored value', () => {
     const slot = createKaizuTrialMemorySlot();
     expect(readKaizuTrialCheckpoint({ ...slot, readCurrent: () => '{}' })).toBeNull();
