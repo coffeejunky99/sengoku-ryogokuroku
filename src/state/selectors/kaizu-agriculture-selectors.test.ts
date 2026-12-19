@@ -34,6 +34,7 @@ describe('Kaizu agriculture read-only view', () => {
     store().initializeKaizuAgriculture(castle, caps, 240);
     expect(view()).toEqual({
       agriculture: 40, agricultureCapacity: 70, commerce: 32, commerceCapacity: 65, treasury: 240,
+      monthlyIncomeAtCurrentStats: 52,
       preview: { ok: true, cost: 80, durationDays: 18, gain: 8 },
       commercePreview: { ok: true, cost: 100, durationDays: 24, gain: 7 },
       order: { status: 'none' },
@@ -72,4 +73,20 @@ describe('Kaizu agriculture read-only view', () => {
       order: { status: 'completed', type: 'promote_commerce' },
     });
   });
+
+  it('uses the pre-completion income when a commerce order finishes on month start', () => {
+    store().initializeKaizuAgriculture(castle, caps, 240);
+    advanceDays(6);
+    const { id, assignedGeneralId } = request;
+    expect(store().orderKaizuCommerce({ id, assignedGeneralId })).toBe(true);
+    advanceDays(23);
+    const before = store();
+    expect(view()).toMatchObject({ treasury: 140, monthlyIncomeAtCurrentStats: 52 });
+    expect(store()).toBe(before);
+    advanceDays(1);
+    expect(view()).toMatchObject({ treasury: 192, monthlyIncomeAtCurrentStats: 59 });
+    advanceDays(1);
+    expect(view()?.treasury).toBe(192);
+  });
+
 });

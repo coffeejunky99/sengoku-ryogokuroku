@@ -1,6 +1,7 @@
 import kaizuAgriculture from '../../data/pilots/kaizu-agriculture.json';
 import { previewAgriculture, type AgriculturePreview } from '../../domain/domestic/agriculture-preview';
 import { previewCommerce, type CommercePreview } from '../../domain/domestic/commerce-task';
+import { calculateKaizuMonthlyIncome } from '../../domain/domestic/kaizu-monthly-credit';
 import { addDay, type GameDate } from '../../domain/time/game-date';
 import type { CastleId } from '../../domain/types/ids';
 import type { GameStateStore } from '../game-store';
@@ -18,6 +19,7 @@ export interface KaizuAgricultureView {
   readonly commerce: number;
   readonly commerceCapacity: number;
   readonly treasury: number;
+  readonly monthlyIncomeAtCurrentStats: number;
   readonly preview: AgriculturePreview;
   readonly commercePreview: CommercePreview;
   readonly order: KaizuOrderView;
@@ -49,6 +51,7 @@ export function selectKaizuAgriculture(
     commerce: pilot.castle.commerce,
     commerceCapacity: pilot.capacities.commerceCapacity,
     treasury: pilot.treasury,
+    monthlyIncomeAtCurrentStats: calculateKaizuMonthlyIncome(pilot.castle),
     preview: previewAgriculture(pilot.castle, pilot.capacities, pilot.treasury, politics, kaizuAgriculture),
     commercePreview: previewCommerce(pilot.castle, pilot.capacities, pilot.treasury),
     order,

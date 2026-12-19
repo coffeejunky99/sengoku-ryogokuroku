@@ -15,6 +15,15 @@ export interface KaizuLedger {
   readonly lastCreditedMonth: CreditedMonth | null;
 }
 
+/** Estimate based only on the current castle stats, not an award or a forecast. */
+export function calculateKaizuMonthlyIncome(castle: Pick<CastleState, 'agriculture' | 'commerce'>): number {
+  const { agriculture, commerce } = castle;
+  if (![agriculture, commerce].every((value) => Number.isFinite(value) && value >= 0)) {
+    throw new RangeError('Invalid Kaizu monthly income input.');
+  }
+  return Math.floor(agriculture / AGRICULTURE_DIVISOR) + commerce;
+}
+
 /** Returns the same ledger on a non-eligible date or a replay. */
 export function creditKaizuMonth(
   castle: CastleState, ledger: KaizuLedger, date: GameDate,
@@ -28,12 +37,11 @@ export function creditKaizuMonth(
     createGameDate(previous.year, previous.month, MONTH_START_DAY);
     if ((year - previous.year || month - previous.month) <= 0) return ledger;
   }
-  const { agriculture, commerce } = castle;
   const { treasury } = ledger;
-  if (![agriculture, commerce, treasury].every((value) => Number.isFinite(value) && value >= 0)) {
+  if (!Number.isFinite(treasury) || treasury < 0) {
     throw new RangeError('Invalid Kaizu monthly credit input.');
   }
-  const nextTreasury = treasury + Math.floor(agriculture / AGRICULTURE_DIVISOR) + commerce;
+  const nextTreasury = treasury + calculateKaizuMonthlyIncome(castle);
   if (!Number.isFinite(nextTreasury)) throw new RangeError('Invalid Kaizu monthly credit total.');
   return { treasury: nextTreasury, lastCreditedMonth: { year, month } };
 }
