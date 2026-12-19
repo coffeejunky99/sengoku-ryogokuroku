@@ -83,6 +83,21 @@ describe('Kaizu agriculture game clock integration', () => {
     game().resetTime();
     expect(game().kaizuAgriculture).toBeNull();
   });
+  it('does not activate the trial during ordinary play after resetting an active order', () => {
+    expect(game().initializeKaizuAgriculture(castle, caps, 240)).toBe(true);
+    expect(game().orderKaizuCommerce(order)).toBe(true);
+    game().consumeSimulationTicks(7 * SIMULATION_TICKS_PER_GAME_DAY);
+    expect(game().kaizuAgriculture?.task?.status).toBe('active');
+
+    game().resetTime();
+    game().setTimeScale(1);
+    for (let day = 0; day < 40; day += 1) game().advanceTime(dayMs);
+    expect(game().currentDate).toEqual({ year: 1561, month: 10, day: 11 });
+    expect(game().kaizuAgriculture).toBeNull();
+    expect(game().exportKaizuCheckpoint()).toBeNull();
+    expect(game().orderKaizuCommerce(order)).toBe(false);
+  });
+
   it('rejects invalid trial seed values without touching the clock or occupying the trial slot', () => {
     game().setTimeScale(1);
     game().advanceTime(SIMULATION_STEP_MS);
