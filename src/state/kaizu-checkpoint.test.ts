@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import {
+  createKaizuTrialMemorySlot, readKaizuTrialCheckpoint, storeKaizuTrialCheckpoint,
+} from '../application/domestic/kaizu-checkpoint-repository';
 import { readKaizuCheckpoint } from '../application/domestic/kaizu-restore-contract';
 import type { CastleState } from '../domain/castle/castle-state';
 import { SIMULATION_STEP_MS, SIMULATION_TICKS_PER_GAME_DAY } from '../domain/time/simulation-constants';
@@ -62,6 +65,48 @@ describe('explicit Kaizu in-memory checkpoint', () => {
     game().advanceTime(dayMs);
     expect(game().currentDate).toEqual({ ...october1, day: 2 });
     expect(game().kaizuAgriculture).toMatchObject({ treasury: 192, castle: { commerce: 39 } });
+  });
+
+  it('resumes from the last good trial slot after a failed replacement at month rollover', () => {
+    const slot = createKaizuTrialMemorySlot();
+    const advanceDays = (days: number) => { game().consumeSimulationTicks(days * SIMULATION_TICKS_PER_GAME_DAY); };
+    const restoreFromSlot = () => {
+      const saved = readKaizuTrialCheckpoint(slot);
+      if (saved === null) throw new Error('Expected the previous verified trial slot.');
+      expect(game().restoreKaizuCheckpoint(saved)).toBe(true);
+    };
+
+    expect(game().initializeKaizuAgriculture(castle, caps, 240)).toBe(true);
+    advanceDays(6);
+    expect(game().orderKaizuCommerce(order)).toBe(true);
+    advanceDays(23);
+    expect(game().currentDate).toEqual(september30);
+    const beforeRollover = checkpoint();
+    expect(storeKaizuTrialCheckpoint(slot, beforeRollover)).toBe(true);
+
+    advanceDays(1);
+    expect(game().currentDate).toEqual(october1);
+    const afterRollover = checkpoint();
+    expect(storeKaizuTrialCheckpoint({ ...slot, replaceCurrentWithStaged: () => {
+      throw new Error('Trial slot write interrupted');
+    } }, afterRollover)).toBe(false);
+    expect(slot.readStaged()).toBeNull();
+    expect(readKaizuTrialCheckpoint(slot)).toBe(beforeRollover);
+
+    game().resetTime();
+    restoreFromSlot();
+    expect(game().currentDate).toEqual(september30);
+    advanceDays(1);
+    expect(readKaizuCheckpoint(checkpoint())).toEqual(readKaizuCheckpoint(afterRollover));
+    expect(storeKaizuTrialCheckpoint(slot, checkpoint())).toBe(true);
+
+    game().resetTime();
+    restoreFromSlot();
+    advanceDays(1);
+    expect(game().currentDate).toEqual({ ...october1, day: 2 });
+    expect(game().kaizuAgriculture).toMatchObject({
+      treasury: 192, castle: { commerce: 39, activeTaskIds: [] },
+    });
   });
 
   it('rejects stale or future credit markers after a multi-day year crossing', () => {
