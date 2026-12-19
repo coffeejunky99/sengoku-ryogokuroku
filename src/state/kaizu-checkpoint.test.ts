@@ -6,7 +6,7 @@ import {
 import { readKaizuCheckpoint } from '../application/domestic/kaizu-restore-contract';
 import type { CastleState } from '../domain/castle/castle-state';
 import { SIMULATION_STEP_MS, SIMULATION_TICKS_PER_GAME_DAY } from '../domain/time/simulation-constants';
-import type { CastleId, ClanId, GeneralId, TaskId } from '../domain/types/ids';
+import type { CastleId, ClanId, FacilityId, GeneralId, TaskId } from '../domain/types/ids';
 
 import { useGameStore } from './game-store';
 
@@ -31,6 +31,31 @@ function checkpoint(): string {
 
 describe('explicit Kaizu in-memory checkpoint', () => {
   beforeEach(() => { game().resetTime(); });
+
+  it.each<Partial<CastleState>>([
+    { ownerClanId: 'clan_' as ClanId },
+    { governorGeneralId: 'general_Invalid' as GeneralId },
+    { facilityIds: ['castle_kaizu' as FacilityId] },
+  ])('rejects a trial seed with an unsavable identifier: %o', (invalid) => {
+    game().consumeSimulationTicks(3);
+    const before = game();
+    expect(game().initializeKaizuAgriculture({ ...castle, ...invalid }, caps, 240)).toBe(false);
+    expect(game()).toBe(before);
+    expect(game().exportKaizuCheckpoint()).toBeNull();
+  });
+
+  it('round-trips a trial seed with valid governor and facility identifiers', () => {
+    const seed: CastleState = {
+      ...castle,
+      governorGeneralId: 'general_test' as GeneralId,
+      facilityIds: ['facility_test' as FacilityId],
+    };
+    expect(game().initializeKaizuAgriculture(seed, caps, 240)).toBe(true);
+    const saved = checkpoint();
+    game().resetTime();
+    expect(game().restoreKaizuCheckpoint(saved)).toBe(true);
+    expect(game().kaizuAgriculture?.castle).toEqual(seed);
+  });
 
   it('restores three pending ticks but not partial frame time, pauses, and never double credits', () => {
     game().initializeKaizuAgriculture(castle, caps, 240);

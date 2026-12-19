@@ -13,6 +13,7 @@ import { creditKaizuMonth, type KaizuLedger } from '../domain/domestic/kaizu-mon
 import type { AutoPauseReason } from '../domain/time/auto-pause';
 import { addDay, type GameDate } from '../domain/time/game-date';
 import type { TimeScale } from '../domain/time/time-scale';
+import { hasStableId } from '../domain/types/ids';
 import type { MapDefinition } from '../domain/types/map-definition';
 import { loadMapDefinition } from '../infrastructure/data/load-map-definition';
 
@@ -87,6 +88,11 @@ export const useGameStore = create<GameStateStore>((set, get) => {
       if (get().kaizuAgriculture || castle.castleId !== kaizuAgriculture.castleId ||
           capacities.commerceCapacity !== kaizuCommerce.commerceCapacity ||
           castle.activeTaskIds.length > 0 || !Number.isFinite(treasury) || treasury < 0) return false;
+      // A trial must use identifiers that can survive a checkpoint round trip.
+      const facilityIds = [...castle.facilityIds];
+      if (!hasStableId(castle.ownerClanId, 'clan_') ||
+          (castle.governorGeneralId !== null && !hasStableId(castle.governorGeneralId, 'general_')) ||
+          !facilityIds.every((id) => hasStableId(id, 'facility_'))) return false;
       try {
         validateCastleState(castle, capacities);
       } catch (error) {
@@ -95,7 +101,7 @@ export const useGameStore = create<GameStateStore>((set, get) => {
       }
       set({
         kaizuAgriculture: {
-          castle: { ...castle, facilityIds: [...castle.facilityIds], activeTaskIds: [] },
+          castle: { ...castle, facilityIds, activeTaskIds: [] },
           capacities: { ...capacities },
           treasury,
           lastCreditedMonth: null,
