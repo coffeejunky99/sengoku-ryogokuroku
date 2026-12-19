@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import kaizu from '../../data/pilots/kaizu-agriculture.json';
 import type { CastleState } from '../../domain/castle/castle-state';
+import { startAgriculture } from '../../domain/domestic/agriculture-task';
 import { completeCommerce, startCommerce } from '../../domain/domestic/commerce-task';
 import { creditKaizuMonth } from '../../domain/domestic/kaizu-monthly-credit';
 import type { CastleId, ClanId, GeneralId, TaskId } from '../../domain/types/ids';
@@ -71,6 +73,24 @@ describe('Phase04 Kaizu trial checkpoint', () => {
     const cappedWire = serializeKaizuCheckpoint({ ...before, castle: capped.castle, task: capped.task });
     expect(readKaizuCheckpoint(cappedWire).task?.plannedGain).toBe(1);
     expect(() => readKaizuCheckpoint(cappedWire.replace('"plannedGain":1', '"plannedGain":7'))).toThrow();
+  });
+
+  it('accepts attainable agriculture gains, including an exact cap, but not impossible values', () => {
+    for (const [agriculture, expected, invalid] of [[40, 8, [1, 7.5]], [69, 1, [2, 0.5]], [69.5, 0.5, [1, 0.25]]] as const) {
+      const order = startAgriculture({ ...castle, agriculture }, capacities, kaizu, {
+        id: 'task_agriculture' as TaskId, assignedGeneralId: 'general_test' as GeneralId,
+        startedAt: sep30, treasury: 240, politics: 50,
+      });
+      if (!order.ok) throw new Error(order.reason);
+      const wire = serializeKaizuCheckpoint({
+        date: sep30, pendingTicks: 0, lastCreditedMonth: null, capacities,
+        castle: order.castle, task: order.task, treasury: order.treasury,
+      });
+      expect(readKaizuCheckpoint(wire).task?.plannedGain).toBe(expected);
+      for (const gain of invalid) {
+        expect(() => readKaizuCheckpoint(wire.replace(`"plannedGain":${String(expected)}`, `"plannedGain":${String(gain)}`))).toThrow();
+      }
+    }
   });
 
   it('rejects another schema, extra properties and invalid time ordering', () => {

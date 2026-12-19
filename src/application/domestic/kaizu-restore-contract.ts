@@ -1,6 +1,7 @@
 import kaizu from '../../data/pilots/kaizu-agriculture.json';
 import commerce from '../../data/pilots/kaizu-commerce.json';
 import { validateCastleState, type CastleCapacities, type CastleState } from '../../domain/castle/castle-state';
+import { isPossibleActiveAgricultureGain, maximumAgricultureGain } from '../../domain/domestic/agriculture-preview';
 import type { AgricultureTask } from '../../domain/domestic/agriculture-task';
 import { calculateKaizuCommerceGain, supportsKaizuCommerceConfiguration, type CommerceTask } from '../../domain/domestic/commerce-task';
 import type { KaizuLedger } from '../../domain/domestic/kaizu-monthly-credit';
@@ -59,6 +60,8 @@ export function readKaizuCheckpoint(wire: string): KaizuCheckpoint {
     // No other pilot order can change commerce or capacity while this task is active.
     if (task.status === 'active' && task.plannedGain !== calculateKaizuCommerceGain(castle, capacities)) return invalid();
   }
+  if (task?.type === 'develop_agriculture' && task.status === 'active' &&
+      !isPossibleActiveAgricultureGain(castle, capacities, kaizu, task.plannedGain)) return invalid();
   if (!task || task.status === 'completed') {
     if (castle.activeTaskIds.length !== 0) return invalid();
   } else if (castle.activeTaskIds.length !== 1 || castle.activeTaskIds[0] !== task.id) return invalid();
@@ -89,8 +92,7 @@ function readTask(raw: unknown, date: GameDate, castle: CastleState): Agricultur
   const profile = f.type === 'develop_agriculture' ? kaizu : commerce;
   const cost = number(f.cost);
   const plannedGain = number(f.plannedGain);
-  const maxPolitics = 100;
-  const limit = f.type === 'develop_agriculture' ? kaizu.baseGain + Math.floor(maxPolitics / kaizu.politicsPerBonus) : commerce.baseGain;
+  const limit = f.type === 'develop_agriculture' ? maximumAgricultureGain(kaizu) : commerce.baseGain;
   const statusMatchesDate = f.status === 'active' ? compareDates(date, completesAt) < 0 : compareDates(date, completesAt) >= 0;
   let expectedDue = startedAt;
   for (let elapsed = 0; elapsed < profile.durationDays; elapsed += 1) expectedDue = addDay(expectedDue);

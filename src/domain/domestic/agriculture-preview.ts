@@ -15,6 +15,24 @@ export type AgriculturePreview =
 const MAX_POLITICS = 100;
 const positiveInteger = (n: number): boolean => Number.isSafeInteger(n) && n > 0;
 
+export function maximumAgricultureGain(pilot: AgriculturePilot): number {
+  return uncappedGain(pilot, MAX_POLITICS);
+}
+
+function uncappedGain(pilot: AgriculturePilot, politics: number): number {
+  return pilot.baseGain + Math.floor(politics / pilot.politicsPerBonus);
+}
+
+/** A saved active order has no saved officer politics; check all attainable gains. */
+export function isPossibleActiveAgricultureGain(
+  state: CastleState, capacities: CastleCapacities, pilot: AgriculturePilot, gain: number,
+): boolean {
+  const remaining = capacities.agricultureCapacity - state.agriculture;
+  const maximum = maximumAgricultureGain(pilot);
+  if (gain <= 0 || gain > maximum || gain > remaining) return false;
+  return gain === remaining || (Number.isInteger(gain) && gain >= uncappedGain(pilot, 0));
+}
+
 export function previewAgriculture(
   state: CastleState,
   capacities: CastleCapacities,
@@ -37,6 +55,6 @@ export function previewAgriculture(
     ok: true,
     cost: pilot.cost,
     durationDays: pilot.durationDays,
-    gain: Math.min(remaining, pilot.baseGain + Math.floor(politics / pilot.politicsPerBonus)),
+    gain: Math.min(remaining, uncappedGain(pilot, politics)),
   };
 }
