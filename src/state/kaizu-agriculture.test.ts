@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { CastleState } from '../domain/castle/castle-state';
+import { previewCommerce } from '../domain/domestic/commerce-task';
 import { SIMULATION_STEP_MS, SIMULATION_TICKS_PER_GAME_DAY } from '../domain/time/simulation-constants';
 import type { CastleId, ClanId, GeneralId, TaskId } from '../domain/types/ids';
 
@@ -72,6 +73,31 @@ describe('Kaizu agriculture game clock integration', () => {
     });
     game().consumeSimulationTicks(SIMULATION_TICKS_PER_GAME_DAY);
     expect(game().kaizuAgriculture).toMatchObject({ treasury: 192, castle: { commerce: 39 } });
+  });
+
+  it('rechecks a previously affordable commerce quote after another order changes the treasury', () => {
+    expect(game().initializeKaizuAgriculture(castle, caps, 179)).toBe(true);
+    expect(previewCommerce(castle, caps, 179)).toMatchObject({ ok: true, cost: 100 });
+    const commerce = { ...order, id: 'task_stale_quote' as TaskId };
+
+    expect(game().orderKaizuAgriculture(order)).toBe(true);
+    const occupied = game();
+    expect(game().orderKaizuCommerce(commerce)).toBe(false);
+    expect(game()).toBe(occupied);
+
+    game().consumeSimulationTicks(18 * SIMULATION_TICKS_PER_GAME_DAY);
+    const afterAgriculture = game();
+    const trial = afterAgriculture.kaizuAgriculture;
+    if (!trial) throw new Error('Kaizu trial did not initialize.');
+    expect(trial).toMatchObject({ treasury: 99, castle: { commerce: 32, activeTaskIds: [] } });
+    expect(previewCommerce(trial.castle, trial.capacities, trial.treasury))
+      .toEqual({ ok: false, reason: 'insufficient_funds' });
+    expect(game().orderKaizuCommerce(commerce)).toBe(false);
+    expect(game()).toBe(afterAgriculture);
+
+    game().consumeSimulationTicks(12 * SIMULATION_TICKS_PER_GAME_DAY);
+    expect(game().orderKaizuCommerce(commerce)).toBe(true);
+    expect(game().kaizuAgriculture).toMatchObject({ treasury: 55, task: { id: commerce.id, status: 'active' } });
   });
 
   it('leaves normal startup and reset free of trial state and rejects non-Kaizu initialization', () => {
