@@ -33,7 +33,7 @@ describe('Kaizu agriculture read-only view', () => {
   it('shows an estimate without mutating the balance or order', () => {
     store().initializeKaizuAgriculture(castle, caps, 240);
     expect(view()).toEqual({
-      agriculture: 40, agricultureCapacity: 70, treasury: 240,
+      agriculture: 40, agricultureCapacity: 70, commerce: 32, commerceCapacity: 65, treasury: 240,
       preview: { ok: true, cost: 80, durationDays: 18, gain: 8 },
       commercePreview: { ok: true, cost: 100, durationDays: 24, gain: 7 },
       order: { status: 'none' },
@@ -48,13 +48,28 @@ describe('Kaizu agriculture read-only view', () => {
     const dueDate = { year: 1561, month: 10, day: 18 };
     expect(view()).toMatchObject({
       treasury: 160, preview: { ok: false, reason: 'busy' },
-      order: { status: 'active', dueDate, remainingDays: 18 },
+      order: { status: 'active', type: 'develop_agriculture', dueDate, remainingDays: 18 },
     });
     advanceDays(17);
-    expect(view()?.order).toEqual({ status: 'active', dueDate, remainingDays: 1 });
+    expect(view()?.order).toEqual({ status: 'active', type: 'develop_agriculture', dueDate, remainingDays: 1 });
     advanceDays(1);
     expect(view()).toMatchObject({
-      agriculture: 48, treasury: 212, order: { status: 'completed', dueDate },
+      agriculture: 48, treasury: 212, order: { status: 'completed', type: 'develop_agriculture', dueDate },
+    });
+  });
+  it('identifies a commerce order and shows the actual commerce only after completion', () => {
+    store().initializeKaizuAgriculture(castle, caps, 240);
+    const { id, assignedGeneralId } = request;
+    expect(store().orderKaizuCommerce({ id, assignedGeneralId })).toBe(true);
+    advanceDays(23);
+    expect(view()).toMatchObject({
+      commerce: 32, agriculture: 40,
+      order: { status: 'active', type: 'promote_commerce', remainingDays: 1 },
+    });
+    advanceDays(1);
+    expect(view()).toMatchObject({
+      commerce: 39, agriculture: 40,
+      order: { status: 'completed', type: 'promote_commerce' },
     });
   });
 });

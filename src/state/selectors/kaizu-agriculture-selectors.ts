@@ -5,14 +5,18 @@ import { addDay, type GameDate } from '../../domain/time/game-date';
 import type { CastleId } from '../../domain/types/ids';
 import type { GameStateStore } from '../game-store';
 
+type KaizuTaskType = 'develop_agriculture' | 'promote_commerce';
+
 type KaizuOrderView =
   | { readonly status: 'none' }
-  | { readonly status: 'active'; readonly dueDate: GameDate; readonly remainingDays: number }
-  | { readonly status: 'completed'; readonly dueDate: GameDate };
+  | { readonly status: 'active'; readonly type: KaizuTaskType; readonly dueDate: GameDate; readonly remainingDays: number }
+  | { readonly status: 'completed'; readonly type: KaizuTaskType; readonly dueDate: GameDate };
 
 export interface KaizuAgricultureView {
   readonly agriculture: number;
   readonly agricultureCapacity: number;
+  readonly commerce: number;
+  readonly commerceCapacity: number;
   readonly treasury: number;
   readonly preview: AgriculturePreview;
   readonly commercePreview: CommercePreview;
@@ -31,16 +35,19 @@ export function selectKaizuAgriculture(
   if (task?.status === 'active') {
     order = {
       status: 'active',
+      type: task.type,
       dueDate: task.completesAt,
       remainingDays: remainingDays(task.startedAt, state.currentDate, task.completesAt),
     };
   } else if (task?.status === 'completed') {
-    order = { status: 'completed', dueDate: task.completesAt };
+    order = { status: 'completed', type: task.type, dueDate: task.completesAt };
   }
 
   return {
     agriculture: pilot.castle.agriculture,
     agricultureCapacity: pilot.capacities.agricultureCapacity,
+    commerce: pilot.castle.commerce,
+    commerceCapacity: pilot.capacities.commerceCapacity,
     treasury: pilot.treasury,
     preview: previewAgriculture(pilot.castle, pilot.capacities, pilot.treasury, politics, kaizuAgriculture),
     commercePreview: previewCommerce(pilot.castle, pilot.capacities, pilot.treasury),
