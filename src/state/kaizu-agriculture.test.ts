@@ -106,6 +106,43 @@ describe('Kaizu agriculture game clock integration', () => {
     expect(game().kaizuAgriculture).toMatchObject({ treasury: 192, castle: { commerce: 39 } });
   });
 
+  it('reuses the domestic slot after agriculture and carries both gains into the next month', () => {
+    expect(game().initializeKaizuAgriculture(castle, caps, 240)).toBe(true);
+    const commerceOrder = { ...order, id: 'task_followup_commerce' as TaskId };
+    const tickDay = SIMULATION_TICKS_PER_GAME_DAY;
+
+    expect(game().orderKaizuAgriculture(order)).toBe(true);
+    game().consumeSimulationTicks(17 * tickDay);
+    const before = game().kaizuAgriculture;
+    expect(game().orderKaizuCommerce(commerceOrder)).toBe(false);
+    expect(game().kaizuAgriculture).toBe(before);
+
+    game().consumeSimulationTicks(tickDay);
+    expect(game().kaizuAgriculture).toMatchObject({
+      treasury: 160, castle: { agriculture: 48, commerce: 32, activeTaskIds: [] },
+    });
+    expect(game().orderKaizuCommerce(commerceOrder)).toBe(true);
+    expect(game().kaizuAgriculture).toMatchObject({
+      treasury: 60, castle: { activeTaskIds: [commerceOrder.id] },
+      task: { id: commerceOrder.id, completesAt: { year: 1561, month: 10, day: 13 } },
+    });
+
+    game().consumeSimulationTicks(12 * tickDay);
+    expect(game().kaizuAgriculture).toMatchObject({
+      treasury: 116, castle: { agriculture: 48, commerce: 32 }, task: { status: 'active' },
+    });
+    game().consumeSimulationTicks(12 * tickDay);
+    expect(game().kaizuAgriculture).toMatchObject({
+      treasury: 116, castle: { agriculture: 48, commerce: 39, activeTaskIds: [] },
+      task: { status: 'completed' },
+    });
+    game().consumeSimulationTicks(19 * tickDay);
+    expect(game().currentDate).toEqual({ year: 1561, month: 11, day: 1 });
+    expect(game().kaizuAgriculture).toMatchObject({
+      treasury: 179, lastCreditedMonth: { year: 1561, month: 11 },
+    });
+  });
+
   it('restores capped commerce at exact cost and rejects new orders after reaching capacity', () => {
     const almostFull = { ...castle, commerce: 64 };
     expect(game().initializeKaizuAgriculture(almostFull, caps, 100)).toBe(true);
