@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { CastleState } from '../../domain/castle/castle-state';
 import { SIMULATION_TICKS_PER_GAME_DAY } from '../../domain/time/simulation-constants';
-import type { CastleId, ClanId, GeneralId, TaskId } from '../../domain/types/ids';
+import type { CastleId, ClanId, FacilityId, GeneralId, TaskId } from '../../domain/types/ids';
 import { useGameStore } from '../game-store';
 
 import { selectKaizuAgriculture } from './kaizu-agriculture-selectors';
@@ -41,6 +41,23 @@ describe('Kaizu agriculture read-only view', () => {
     });
     expect(store().kaizuAgriculture?.task).toBeNull();
   });
+
+  it.each(['facility_market', 'facility_port'])(
+    'does not expose or allow the no-facility commerce pilot with %s',
+    (facilityId) => {
+      expect(store().initializeKaizuAgriculture({ ...castle, facilityIds: [facilityId as FacilityId] }, caps, 240)).toBe(true);
+      const before = store().kaizuAgriculture;
+      expect(view()).toMatchObject({
+        treasury: 240, commerce: 32, preview: { ok: true },
+        commercePreview: { ok: false, reason: 'unsupported_configuration' }, order: { status: 'none' },
+      });
+      const { id, assignedGeneralId } = request;
+      expect(store().orderKaizuCommerce({ id, assignedGeneralId })).toBe(false);
+      expect(store().kaizuAgriculture).toBe(before);
+      expect(store().orderKaizuAgriculture(request)).toBe(true);
+      expect(view()).toMatchObject({ treasury: 160, order: { status: 'active', type: 'develop_agriculture' } });
+    },
+  );
 
   it('projects dates across a month boundary and completion on the due day', () => {
     store().initializeKaizuAgriculture(castle, caps, 240);
