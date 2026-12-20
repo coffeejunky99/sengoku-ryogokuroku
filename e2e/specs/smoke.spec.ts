@@ -35,7 +35,7 @@ test('keeps one canvas after a viewport resize', async ({ page }) => {
   await expect(page.locator('canvas')).toBeVisible();
 });
 
-test('selects a castle and shows its formal summary at a smartphone viewport', async ({ page }) => {
+test('selects a castle and shows its formal summary at a smartphone viewport', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await expect(page.getByRole('status')).toHaveText('起動完了');
@@ -59,7 +59,11 @@ test('selects a castle and shows its formal summary at a smartphone viewport', a
   const castleScreenY = canvasBounds.y + canvasBounds.height / 2 +
     (KAIZU_CASTLE_POSITION.y - INITIAL_CAMERA_CENTER.y) * INITIAL_ZOOM;
 
-  await page.mouse.click(castleScreenX, castleScreenY);
+  if (testInfo.project.use.hasTouch) {
+    await page.touchscreen.tap(castleScreenX, castleScreenY);
+  } else {
+    await page.mouse.click(castleScreenX, castleScreenY);
+  }
 
   const panel = page.getByTestId('selected-castle-panel');
   await expect(panel.getByRole('heading', { name: '海津城' })).toBeVisible();
@@ -69,7 +73,7 @@ test('selects a castle and shows its formal summary at a smartphone viewport', a
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-test('shows and changes the time scale at a smartphone viewport', async ({ page }) => {
+test('shows and changes the time scale at a smartphone viewport', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
 
@@ -81,7 +85,12 @@ test('shows and changes the time scale at a smartphone viewport', async ({ page 
     'true',
   );
 
-  await controls.getByRole('button', { name: '2倍速' }).click();
+  const speedButton = controls.getByRole('button', { name: '2倍速' });
+  if (testInfo.project.use.hasTouch) {
+    await speedButton.tap();
+  } else {
+    await speedButton.click();
+  }
 
   await expect(controls.getByRole('button', { name: '2倍速' })).toHaveAttribute(
     'aria-pressed',
