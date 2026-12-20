@@ -189,6 +189,39 @@ describe('explicit Kaizu in-memory checkpoint', () => {
     expect(game().kaizuAgriculture?.treasury).toBe(398);
   });
 
+  it('restores a commerce order on leap day and keeps batched month credits identical to daily steps', () => {
+    const advanceDays = (days: number) => { game().consumeSimulationTicks(days * SIMULATION_TICKS_PER_GAME_DAY); };
+    advanceDays(888);
+    expect(game().currentDate).toEqual({ year: 1564, month: 2, day: 6 });
+    expect(game().initializeKaizuAgriculture(castle, caps, 240)).toBe(true);
+    expect(game().orderKaizuCommerce(order)).toBe(true);
+    const march1 = { year: 1564, month: 3, day: 1 };
+    expect(game().kaizuAgriculture?.task?.completesAt).toEqual(march1);
+
+    advanceDays(23);
+    expect(game().currentDate).toEqual({ year: 1564, month: 2, day: 29 });
+    expect(game().kaizuAgriculture).toMatchObject({ treasury: 140, task: { status: 'active' } });
+    const leapDay = checkpoint();
+
+    game().resetTime();
+    expect(game().restoreKaizuCheckpoint(leapDay)).toBe(true);
+    advanceDays(1);
+    expect(game().currentDate).toEqual(march1);
+    expect(game().kaizuAgriculture).toMatchObject({
+      treasury: 192, lastCreditedMonth: { year: 1564, month: 3 },
+      castle: { commerce: 39, activeTaskIds: [] }, task: { status: 'completed' },
+    });
+    for (let day = 0; day < 31; day += 1) advanceDays(1);
+    const daily = readKaizuCheckpoint(checkpoint());
+    expect(daily).toMatchObject({
+      date: { year: 1564, month: 4, day: 1 }, treasury: 251, lastCreditedMonth: { year: 1564, month: 4 },
+    });
+
+    expect(game().restoreKaizuCheckpoint(leapDay)).toBe(true);
+    advanceDays(32);
+    expect(readKaizuCheckpoint(checkpoint())).toEqual(daily);
+  });
+
   it('accepts explicit first-day opt-in without crediting that same day retroactively', () => {
     game().consumeSimulationTicks(30 * SIMULATION_TICKS_PER_GAME_DAY);
     expect(game().currentDate).toEqual(october1);
