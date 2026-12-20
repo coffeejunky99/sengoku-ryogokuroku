@@ -62,6 +62,12 @@ export function readKaizuCheckpoint(wire: string): KaizuCheckpoint {
   }
   if (task?.type === 'develop_agriculture' && task.status === 'active' &&
       !isPossibleActiveAgricultureGain(castle, capacities, kaizu, task.plannedGain)) return invalid();
+  if (task?.status === 'completed') {
+    // The pilot has no stat decreases or competing orders; the final value
+    // cannot be lower than the gain even when the starting value was zero.
+    const finalStat = task.type === 'develop_agriculture' ? castle.agriculture : castle.commerce;
+    if (finalStat < task.plannedGain) return invalid();
+  }
   if (!task || task.status === 'completed') {
     if (castle.activeTaskIds.length !== 0) return invalid();
   } else if (castle.activeTaskIds.length !== 1 || castle.activeTaskIds[0] !== task.id) return invalid();

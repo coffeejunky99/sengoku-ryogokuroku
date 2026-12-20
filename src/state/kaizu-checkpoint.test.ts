@@ -44,6 +44,36 @@ describe('explicit Kaizu in-memory checkpoint', () => {
     expect(game().exportKaizuCheckpoint()).toBeNull();
   });
 
+  it.each(['agriculture', 'commerce'] as const)(
+    'rejects a completed %s checkpoint whose stat is below the recorded gain',
+    (stat) => {
+      expect(game().initializeKaizuAgriculture({ ...castle, [stat]: 0 }, caps, 240)).toBe(true);
+      expect(stat === 'agriculture'
+        ? game().orderKaizuAgriculture({ ...order, politics: 50 })
+        : game().orderKaizuCommerce(order)).toBe(true);
+      const days = stat === 'agriculture' ? 18 : 24;
+      game().consumeSimulationTicks(days * SIMULATION_TICKS_PER_GAME_DAY);
+      const wire = checkpoint();
+      const saved = readKaizuCheckpoint(wire);
+      if (!saved.task) throw new Error('Expected completed pilot order.');
+      expect(saved.task.status).toBe('completed');
+      expect(saved.castle[stat]).toBe(saved.task.plannedGain);
+
+      game().setTimeScale(2);
+      const before = game();
+      const impossible = JSON.stringify({
+        kind: 'kaizu-phase04-trial-v1',
+        ...saved,
+        castle: { ...saved.castle, [stat]: saved.task.plannedGain - 1 },
+      });
+      expect(game().restoreKaizuCheckpoint(impossible)).toBe(false);
+      expect(game()).toBe(before);
+      expect(checkpoint()).toBe(wire);
+      expect(game().restoreKaizuCheckpoint(wire)).toBe(true);
+      expect(readKaizuCheckpoint(checkpoint())).toEqual(saved);
+    },
+  );
+
   it('round-trips a trial seed with valid governor and facility identifiers', () => {
     const seed: CastleState = {
       ...castle,
