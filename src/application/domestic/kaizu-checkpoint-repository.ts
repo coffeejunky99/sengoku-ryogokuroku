@@ -3,8 +3,10 @@ import { readKaizuCheckpoint } from './kaizu-restore-contract';
 /** Trial-only staging port. Replacing current must be atomic and leave the old value on failure. */
 export interface KaizuTrialMemorySlot {
   readonly readCurrent: () => string | null;
+  /** Replace any previously staged value; it is never read by consumers. */
   readonly stage: (wire: string) => void;
   readonly readStaged: () => string | null;
+  /** On success, promote the value and clear staging atomically. */
   readonly replaceCurrentWithStaged: () => void;
   readonly clearStaged: () => void;
 }
@@ -26,6 +28,7 @@ export function createKaizuTrialMemorySlot(): KaizuTrialMemorySlot {
 }
 
 export function storeKaizuTrialCheckpoint(slot: KaizuTrialMemorySlot, wire: string): boolean {
+  let committed = false;
   try {
     readKaizuCheckpoint(wire);
     slot.stage(wire);
@@ -33,11 +36,18 @@ export function storeKaizuTrialCheckpoint(slot: KaizuTrialMemorySlot, wire: stri
     // Exact comparison detects substitutions that still satisfy the trial schema.
     if (staged !== wire) return false;
     slot.replaceCurrentWithStaged();
+    committed = true;
     return true;
   } catch {
     return false;
   } finally {
-    slot.clearStaged();
+    if (!committed) {
+      try {
+        slot.clearStaged();
+      } catch {
+        // The current value is separate; a later stage replaces any residue.
+      }
+    }
   }
 }
 

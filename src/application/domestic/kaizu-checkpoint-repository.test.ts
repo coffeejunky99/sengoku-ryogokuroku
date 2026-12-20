@@ -63,6 +63,29 @@ describe('Kaizu trial memory slot', () => {
     expect(storeKaizuTrialCheckpoint(slot, checkpoint(240))).toBe(true);
   });
 
+  it('keeps the committed result even if the separate cleanup operation is unavailable', () => {
+    const slot = createKaizuTrialMemorySlot();
+    const cleanupUnavailable = { ...slot, clearStaged: (): never => { throw new Error('cleanup failure'); } };
+    expect(storeKaizuTrialCheckpoint(cleanupUnavailable, checkpoint(192))).toBe(true);
+    expect(readKaizuTrialCheckpoint(slot)).toBe(checkpoint(192));
+    expect(slot.readStaged()).toBeNull();
+  });
+
+  it('preserves the last good checkpoint when promotion and cleanup both fail', () => {
+    const slot = createKaizuTrialMemorySlot();
+    expect(storeKaizuTrialCheckpoint(slot, checkpoint(192))).toBe(true);
+    const unavailable = {
+      ...slot,
+      replaceCurrentWithStaged: (): never => { throw new Error('promotion failure'); },
+      clearStaged: (): never => { throw new Error('cleanup failure'); },
+    };
+    expect(storeKaizuTrialCheckpoint(unavailable, checkpoint(240))).toBe(false);
+    expect(readKaizuTrialCheckpoint(slot)).toBe(checkpoint(192));
+    expect(storeKaizuTrialCheckpoint(slot, checkpoint(244))).toBe(true);
+    expect(readKaizuTrialCheckpoint(slot)).toBe(checkpoint(244));
+    expect(slot.readStaged()).toBeNull();
+  });
+
   it('reports an unavailable memory reader without losing the last known good checkpoint', () => {
     const slot = createKaizuTrialMemorySlot();
     const saved = checkpoint(192);
