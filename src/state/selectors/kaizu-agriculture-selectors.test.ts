@@ -59,6 +59,23 @@ describe('Kaizu agriculture read-only view', () => {
     },
   );
 
+  it('unlocks both estimates only after earned income is sufficient, without spending until ordered', () => {
+    expect(store().initializeKaizuAgriculture(castle, caps, 0)).toBe(true);
+    const unavailable = { ok: false, reason: 'insufficient_funds' };
+    expect(view()).toMatchObject({ treasury: 0, preview: unavailable, commercePreview: unavailable });
+    advanceDays(30);
+    expect(view()).toMatchObject({ treasury: 52, preview: unavailable, commercePreview: unavailable });
+    advanceDays(30);
+    expect(view()).toMatchObject({ treasury: 52, preview: unavailable, commercePreview: unavailable });
+    advanceDays(1);
+    const before = store();
+    expect(view()).toMatchObject({
+      treasury: 104, preview: { ok: true, cost: 80 }, commercePreview: { ok: true, cost: 100 },
+      order: { status: 'none' },
+    });
+    expect(store()).toBe(before);
+  });
+
   it('projects dates across a month boundary and completion on the due day', () => {
     store().initializeKaizuAgriculture(castle, caps, 240);
     advanceDays(29);
