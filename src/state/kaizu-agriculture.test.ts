@@ -43,6 +43,37 @@ describe('Kaizu agriculture game clock integration', () => {
     expect(game().kaizuAgriculture?.castle.agriculture).toBe(48);
   });
 
+  it.each(['requestDecisionPause', 'pauseForBackground'] as const)(
+    'preserves the final day of agriculture across %s until the player resumes',
+    (pause) => {
+      expect(game().initializeKaizuAgriculture(castle, caps, 240)).toBe(true);
+      expect(game().orderKaizuAgriculture(order)).toBe(true);
+      game().consumeSimulationTicks(17 * SIMULATION_TICKS_PER_GAME_DAY);
+      game().setTimeScale(1);
+      game().advanceTime(dayMs - 1);
+
+      game()[pause]();
+      game().advanceTime(120 * dayMs);
+      expect(game().timeScale).toBe(0);
+      expect(game().currentDate).toEqual({ year: 1561, month: 9, day: 18 });
+      expect(game().pendingSimulationTicks).toBe(SIMULATION_TICKS_PER_GAME_DAY - 1);
+      expect(game().kaizuAgriculture).toMatchObject({
+        treasury: 160, castle: { agriculture: 40 }, task: { status: 'active' },
+      });
+
+      game().setTimeScale(1);
+      game().advanceTime(SIMULATION_STEP_MS - 1);
+      expect(game().kaizuAgriculture?.task?.status).toBe('active');
+      game().advanceTime(1);
+      expect(game().currentDate).toEqual({ year: 1561, month: 9, day: 19 });
+      expect(game().kaizuAgriculture).toMatchObject({
+        treasury: 160, castle: { agriculture: 48, activeTaskIds: [] }, task: { status: 'completed' },
+      });
+      game().advanceTime(dayMs);
+      expect(game().kaizuAgriculture?.castle.agriculture).toBe(48);
+    },
+  );
+
   it('credits the old agriculture first on a shared due date, then uses the new value next month', () => {
     game().initializeKaizuAgriculture(castle, caps, 240);
     game().consumeSimulationTicks(12 * SIMULATION_TICKS_PER_GAME_DAY);
