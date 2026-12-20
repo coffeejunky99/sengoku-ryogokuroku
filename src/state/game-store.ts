@@ -155,6 +155,7 @@ export const useGameStore = create<GameStateStore>((set, get) => {
         currentDate: date,
         pendingSimulationTicks: pendingTicks,
         timeScale: INITIAL_TIME_SCALE,
+        lastAutoPauseReason: null,
         kaizuAgriculture: kaizuAgricultureState,
       });
       return true;

@@ -264,6 +264,23 @@ describe('explicit Kaizu in-memory checkpoint', () => {
     expect(readKaizuCheckpoint(checkpoint())).toEqual(readKaizuCheckpoint(wire));
   });
 
+  it('drops the previous session’s notification reason only after a successful trial restore', () => {
+    expect(game().initializeKaizuAgriculture(castle, caps, 240)).toBe(true);
+    const saved = checkpoint();
+    game().setTimeScale(1);
+    expect(game().requestAutoPause('historical_event')).toBe(true);
+    const paused = game();
+    expect(paused.lastAutoPauseReason).toBe('historical_event');
+
+    expect(game().restoreKaizuCheckpoint('{}')).toBe(false);
+    expect(game()).toBe(paused);
+
+    expect(game().restoreKaizuCheckpoint(saved)).toBe(true);
+    expect(game().timeScale).toBe(0);
+    expect(game().lastAutoPauseReason).toBeNull();
+    expect(readKaizuCheckpoint(checkpoint())).toEqual(readKaizuCheckpoint(saved));
+  });
+
   it('rejects an invalid checkpoint without changing the store or the running frame accumulator', () => {
     game().initializeKaizuAgriculture(castle, caps, 240);
     game().setTimeScale(1);
