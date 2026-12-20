@@ -106,6 +106,41 @@ describe('Kaizu agriculture game clock integration', () => {
     expect(game().kaizuAgriculture).toMatchObject({ treasury: 192, castle: { commerce: 39 } });
   });
 
+  it('restores capped commerce at exact cost and rejects new orders after reaching capacity', () => {
+    const almostFull = { ...castle, commerce: 64 };
+    expect(game().initializeKaizuAgriculture(almostFull, caps, 100)).toBe(true);
+    expect(previewCommerce(almostFull, caps, 100))
+      .toEqual({ ok: true, cost: 100, durationDays: 24, gain: 1 });
+    expect(game().orderKaizuCommerce(order)).toBe(true);
+    expect(game().kaizuAgriculture).toMatchObject({
+      treasury: 0, castle: { commerce: 64 }, task: { status: 'active', plannedGain: 1 },
+    });
+
+    game().consumeSimulationTicks(23 * SIMULATION_TICKS_PER_GAME_DAY);
+    const checkpoint = game().exportKaizuCheckpoint();
+    if (checkpoint === null) throw new Error('Expected a valid Kaizu checkpoint.');
+    game().resetTime();
+    expect(game().restoreKaizuCheckpoint(checkpoint)).toBe(true);
+    game().consumeSimulationTicks(SIMULATION_TICKS_PER_GAME_DAY);
+    expect(game().kaizuAgriculture).toMatchObject({
+      treasury: 0, castle: { commerce: 65, activeTaskIds: [] }, task: { status: 'completed' },
+    });
+
+    game().consumeSimulationTicks(6 * SIMULATION_TICKS_PER_GAME_DAY);
+    expect(game().currentDate).toEqual({ year: 1561, month: 10, day: 1 });
+    expect(game().kaizuAgriculture?.treasury).toBe(85);
+    game().consumeSimulationTicks(31 * SIMULATION_TICKS_PER_GAME_DAY);
+    expect(game().currentDate).toEqual({ year: 1561, month: 11, day: 1 });
+    const before = game();
+    const trial = before.kaizuAgriculture;
+    if (!trial) throw new Error('Kaizu trial did not restore.');
+    expect(trial.treasury).toBe(170);
+    expect(previewCommerce(trial.castle, trial.capacities, trial.treasury))
+      .toEqual({ ok: false, reason: 'capacity' });
+    expect(game().orderKaizuCommerce({ ...order, id: 'task_at_capacity' as TaskId })).toBe(false);
+    expect(game()).toBe(before);
+  });
+
   it('rechecks a previously affordable commerce quote after another order changes the treasury', () => {
     expect(game().initializeKaizuAgriculture(castle, caps, 179)).toBe(true);
     expect(previewCommerce(castle, caps, 179)).toMatchObject({ ok: true, cost: 100 });
