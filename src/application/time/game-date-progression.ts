@@ -1,4 +1,4 @@
-import { addDay, createGameDate, type GameDate } from '../../domain/time/game-date';
+import { addGameDays, createGameDate, type GameDate } from '../../domain/time/game-date';
 import { SIMULATION_TICKS_PER_GAME_DAY } from '../../domain/time/simulation-constants';
 
 const INITIAL_GAME_DATE_YEAR = 1561;
@@ -34,14 +34,11 @@ export class GameDateProgression {
     const combinedRemainder = this.pendingTickCount + incomingRemainder;
     const carriedDays = Math.floor(combinedRemainder / SIMULATION_TICKS_PER_GAME_DAY);
 
+    // Compute the entire new date before committing either field. A rejected
+    // date must not leave a partially advanced internal clock or lose ticks.
+    const nextDate = addGameDays(this.currentGameDate, elapsedDays + carriedDays);
+    this.currentGameDate = nextDate;
     this.pendingTickCount = combinedRemainder % SIMULATION_TICKS_PER_GAME_DAY;
-    this.advanceDays(elapsedDays + carriedDays);
-  }
-
-  private advanceDays(days: number): void {
-    for (let elapsedDays = 0; elapsedDays < days; elapsedDays += 1) {
-      this.currentGameDate = addDay(this.currentGameDate);
-    }
   }
 }
 

@@ -92,8 +92,8 @@ vi.mock('phaser', () => ({
           phaserMocks.textConstruct(...parameters);
         }
 
-        public setOrigin(value: number): this {
-          phaserMocks.setOrigin(value);
+        public setOrigin(value: number, y?: number): this {
+          phaserMocks.setOrigin(value, y);
           return this;
         }
 
@@ -159,6 +159,11 @@ describe('CastleMapObject', () => {
       '竹に雀',
       expect.objectContaining({ color: '#ffffff' }),
     );
+    expect(phaserMocks.textConstruct).toHaveBeenCalledWith(
+      scene, 0, 28, castle.name,
+      expect.objectContaining({ color: '#f5eed8', stroke: '#111812' }),
+    );
+    expect(phaserMocks.setOrigin).toHaveBeenCalledWith(0.5, 0);
     expect(phaserMocks.setSize).toHaveBeenCalledWith(48, 48);
     expect(phaserMocks.setInteractive).toHaveBeenCalledOnce();
     expect(phaserMocks.addExisting).toHaveBeenCalledOnce();
@@ -184,14 +189,16 @@ describe('CastleMapObject', () => {
       position: { x: 800, y: 200 },
       ownerColor: '#B3261E',
       ownerSymbol: '武田菱',
+      name: '更新された城名',
     };
 
     castleObject.updateFromDto(updatedCastle);
 
     expect(phaserMocks.arcConstruct).toHaveBeenCalledOnce();
-    expect(phaserMocks.textConstruct).toHaveBeenCalledOnce();
+    expect(phaserMocks.textConstruct).toHaveBeenCalledTimes(2);
     expect(phaserMocks.setPosition).toHaveBeenCalledWith(800, 200);
     expect(phaserMocks.setFillStyle).toHaveBeenCalledWith(0xb3261e, 1);
     expect(phaserMocks.setText).toHaveBeenCalledWith('武田菱');
+    expect(phaserMocks.setText).toHaveBeenCalledWith('更新された城名');
   });
 });

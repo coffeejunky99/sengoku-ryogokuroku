@@ -59,6 +59,23 @@ export function addDay(date: GameDate): GameDate {
   return createGameDate(validDate.year + 1, 1, 1);
 }
 
+/** Compare validated calendar dates, independent of the device clock. */
+export function compareGameDates(a: GameDate, b: GameDate): number {
+  const first = createGameDate(a.year, a.month, a.day);
+  const second = createGameDate(b.year, b.month, b.day);
+  return first.year - second.year || first.month - second.month || first.day - second.day;
+}
+
+/** The same calculation is used by task creation and checkpoint validation. */
+export function addGameDays(date: GameDate, days: number): GameDate {
+  if (!Number.isSafeInteger(days) || days < 0) {
+    throw new InvalidGameDateError('days must be a non-negative safe integer.');
+  }
+  let result = createGameDate(date.year, date.month, date.day);
+  for (let elapsed = 0; elapsed < days; elapsed += 1) result = addDay(result);
+  return result;
+}
+
 function getDaysInMonth(year: number, month: number): number {
   if (month === FEBRUARY) {
     return isLeapYear(year) ? DAYS_IN_LEAP_FEBRUARY : DAYS_IN_COMMON_FEBRUARY;
@@ -70,8 +87,8 @@ function getDaysInMonth(year: number, month: number): number {
 }
 
 function requirePositiveInteger(value: number, field: string): void {
-  if (!Number.isInteger(value) || value <= 0) {
-    throw new InvalidGameDateError(`${field} must be a positive integer.`);
+  if (!Number.isSafeInteger(value) || value <= 0) {
+    throw new InvalidGameDateError(`${field} must be a positive safe integer.`);
   }
 }
 

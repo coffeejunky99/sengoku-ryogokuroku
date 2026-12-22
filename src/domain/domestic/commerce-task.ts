@@ -1,7 +1,9 @@
 import pilot from '../../data/pilots/kaizu-commerce.json';
 import { InvalidCastleStateError, validateCastleState, type CastleCapacities, type CastleState } from '../castle/castle-state';
-import { addDay, createGameDate, type GameDate } from '../time/game-date';
+import { compareGameDates, type GameDate } from '../time/game-date';
 import { hasStableId, type CastleId, type GeneralId, type TaskId } from '../types/ids';
+
+import { createTaskDates } from './task-dates';
 
 export interface CommerceTask {
   readonly id: TaskId;
@@ -55,9 +57,9 @@ export function startCommerce(castle: CastleState, caps: CastleCapacities, reque
   }
   const estimate = previewCommerce(castle, caps, request.treasury);
   if (!estimate.ok) return estimate;
-  const startedAt = checkedDate(request.startedAt);
-  let completesAt = startedAt;
-  for (let day = 0; day < estimate.durationDays; day += 1) completesAt = addDay(completesAt);
+  const dates = createTaskDates(request.startedAt, estimate.durationDays);
+  if (!dates) return { ok: false, reason: 'invalid_input' };
+  const { startedAt, completesAt } = dates;
   return {
     ok: true,
     treasury: request.treasury - estimate.cost,
@@ -76,9 +78,7 @@ type Completion = { readonly applied: false } |
 export function completeCommerce(castle: CastleState, caps: CastleCapacities, task: CommerceTask, today: GameDate): Completion {
   if (castle.castleId !== pilot.castleId || !supportsKaizuCommerceConfiguration(castle, caps) || task.status !== 'active' || task.castleId !== castle.castleId ||
       !castle.activeTaskIds.includes(task.id)) return { applied: false };
-  const date = checkedDate(today);
-  const due = checkedDate(task.completesAt);
-  if ((date.year - due.year || date.month - due.month || date.day - due.day) < 0) return { applied: false };
+  if (compareGameDates(today, task.completesAt) < 0) return { applied: false };
   validateCastleState(castle, caps);
   if (!Number.isFinite(task.plannedGain) || task.plannedGain < 0 || task.plannedGain > pilot.baseGain) {
     return { applied: false };
@@ -97,8 +97,4 @@ export function calculateKaizuCommerceGain(castle: CastleState, caps: CastleCapa
 
 export function supportsKaizuCommerceConfiguration(castle: CastleState, caps: CastleCapacities): boolean {
   return castle.facilityIds.length === 0 && caps.commerceCapacity === pilot.commerceCapacity;
-}
-
-function checkedDate({ year, month, day }: GameDate): GameDate {
-  return createGameDate(year, month, day);
 }

@@ -2,7 +2,7 @@ import kaizuAgriculture from '../../data/pilots/kaizu-agriculture.json';
 import { previewAgriculture, type AgriculturePreview } from '../../domain/domestic/agriculture-preview';
 import { previewCommerce, type CommercePreview } from '../../domain/domestic/commerce-task';
 import { calculateKaizuMonthlyIncome } from '../../domain/domestic/kaizu-monthly-credit';
-import { addDay, type GameDate } from '../../domain/time/game-date';
+import { addDay, compareGameDates, type GameDate } from '../../domain/time/game-date';
 import type { CastleId } from '../../domain/types/ids';
 import type { GameStateStore } from '../game-store';
 
@@ -59,15 +59,11 @@ export function selectKaizuAgriculture(
 }
 
 function remainingDays(start: GameDate, current: GameDate, due: GameDate): number {
-  let cursor = isBefore(current, start) ? start : current;
+  let cursor = compareGameDates(current, start) < 0 ? start : current;
   let days = 0;
-  while (isBefore(cursor, due)) {
+  while (compareGameDates(cursor, due) < 0) {
     cursor = addDay(cursor);
     days += 1;
   }
   return days;
-}
-
-function isBefore(a: GameDate, b: GameDate): boolean {
-  return (a.year - b.year || a.month - b.month || a.day - b.day) < 0;
 }

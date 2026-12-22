@@ -1,8 +1,9 @@
 import { validateCastleState, type CastleCapacities, type CastleState } from '../castle/castle-state';
-import { addDay, createGameDate, type GameDate } from '../time/game-date';
+import { compareGameDates, type GameDate } from '../time/game-date';
 import { hasStableId, type CastleId, type GeneralId, type TaskId } from '../types/ids';
 
 import { previewAgriculture, type AgriculturePilot, type AgriculturePreview } from './agriculture-preview';
+import { createTaskDates } from './task-dates';
 
 export interface AgricultureTask {
   readonly id: TaskId;
@@ -35,9 +36,9 @@ export function startAgriculture(
   }
   const estimate = previewAgriculture(castle, caps, request.treasury, request.politics, pilot);
   if (!estimate.ok) return estimate;
-  const startedAt = checkedDate(request.startedAt);
-  let completesAt = startedAt;
-  for (let day = 0; day < estimate.durationDays; day += 1) completesAt = addDay(completesAt);
+  const dates = createTaskDates(request.startedAt, estimate.durationDays);
+  if (!dates) return { ok: false, reason: 'invalid_input' };
+  const { startedAt, completesAt } = dates;
   return {
     ok: true,
     treasury: request.treasury - estimate.cost,
@@ -59,7 +60,7 @@ export function completeAgriculture(
   if (task.status !== 'active' || task.castleId !== castle.castleId || !castle.activeTaskIds.includes(task.id)) {
     return { applied: false };
   }
-  if (compareDates(checkedDate(today), checkedDate(task.completesAt)) < 0) return { applied: false };
+  if (compareGameDates(today, task.completesAt) < 0) return { applied: false };
   validateCastleState(castle, caps);
   if (!Number.isFinite(task.plannedGain) || task.plannedGain < 0) return { applied: false };
   const gain = Math.min(task.plannedGain, caps.agricultureCapacity - castle.agriculture);
@@ -71,12 +72,4 @@ export function completeAgriculture(
       activeTaskIds: castle.activeTaskIds.filter((id) => id !== task.id),
     },
   };
-}
-
-function checkedDate({ year, month, day }: GameDate): GameDate {
-  return createGameDate(year, month, day);
-}
-
-function compareDates(a: GameDate, b: GameDate): number {
-  return a.year - b.year || a.month - b.month || a.day - b.day;
 }

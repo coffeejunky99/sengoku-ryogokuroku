@@ -5,7 +5,7 @@ import { isPossibleActiveAgricultureGain, maximumAgricultureGain } from '../../d
 import type { AgricultureTask } from '../../domain/domestic/agriculture-task';
 import { calculateKaizuCommerceGain, supportsKaizuCommerceConfiguration, type CommerceTask } from '../../domain/domestic/commerce-task';
 import type { KaizuLedger } from '../../domain/domestic/kaizu-monthly-credit';
-import { addDay, createGameDate, type GameDate } from '../../domain/time/game-date';
+import { addGameDays, compareGameDates, createGameDate, type GameDate } from '../../domain/time/game-date';
 import { SIMULATION_TICKS_PER_GAME_DAY } from '../../domain/time/simulation-constants';
 import { hasStableId, type Brand } from '../../domain/types/ids';
 
@@ -99,10 +99,9 @@ function readTask(raw: unknown, date: GameDate, castle: CastleState): Agricultur
   const cost = number(f.cost);
   const plannedGain = number(f.plannedGain);
   const limit = f.type === 'develop_agriculture' ? maximumAgricultureGain(kaizu) : commerce.baseGain;
-  const statusMatchesDate = f.status === 'active' ? compareDates(date, completesAt) < 0 : compareDates(date, completesAt) >= 0;
-  let expectedDue = startedAt;
-  for (let elapsed = 0; elapsed < profile.durationDays; elapsed += 1) expectedDue = addDay(expectedDue);
-  if (!statusMatchesDate || compareDates(startedAt, date) > 0 || compareDates(expectedDue, completesAt) !== 0 ||
+  const statusMatchesDate = f.status === 'active' ? compareGameDates(date, completesAt) < 0 : compareGameDates(date, completesAt) >= 0;
+  const expectedDue = addGameDays(startedAt, profile.durationDays);
+  if (!statusMatchesDate || compareGameDates(startedAt, date) > 0 || compareGameDates(expectedDue, completesAt) !== 0 ||
       cost !== profile.cost || plannedGain <= 0 || plannedGain > limit) return invalid();
   return {
     id: id<'TaskId'>(f.id, 'task_'), type: f.type, castleId: castle.castleId,
@@ -121,10 +120,6 @@ function object(value: unknown, keys: string): Record<string, unknown> {
 function readDate(value: unknown): GameDate {
   const date = object(value, 'year month day');
   return createGameDate(number(date.year), number(date.month), number(date.day));
-}
-
-function compareDates(a: GameDate, b: GameDate): number {
-  return a.year - b.year || a.month - b.month || a.day - b.day;
 }
 
 function number(value: unknown): number {

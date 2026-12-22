@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { InvalidGameDateError, addDay, createGameDate, isLeapYear } from './game-date';
+import { InvalidGameDateError, addDay, addGameDays, compareGameDates, createGameDate, isLeapYear } from './game-date';
 
 describe('GameDate', () => {
   it('adds one day without depending on JavaScript Date', () => {
@@ -45,5 +45,47 @@ describe('GameDate', () => {
     [1561.5, 9, 1],
   ])('rejects an invalid date (%s, %s, %s)', (year, month, day) => {
     expect(() => createGameDate(year, month, day)).toThrow(InvalidGameDateError);
+  });
+});
+
+
+describe('domestic task calendar operations', () => {
+  it.each([
+    [1561, 9, 30, 18, 1561, 10, 18],
+    [1561, 12, 20, 24, 1562, 1, 13],
+    [1600, 2, 28, 2, 1600, 3, 1],
+    [1900, 2, 28, 2, 1900, 3, 2],
+    [1561, 9, 1, 0, 1561, 9, 1],
+  ])('adds game days deterministically (%i-%i-%i plus %i)', (year, month, day, count, endYear, endMonth, endDay) => {
+    const start = createGameDate(year, month, day);
+    const end = createGameDate(endYear, endMonth, endDay);
+    expect(addGameDays(start, count)).toEqual(end);
+    expect(start).toEqual({ year, month, day });
+    expect(compareGameDates(addGameDays(start, count), end)).toBe(0);
+    if (count > 0) {
+      expect(compareGameDates(start, end)).toBeLessThan(0);
+      expect(compareGameDates(end, start)).toBeGreaterThan(0);
+    }
+  });
+
+  it.each([-1, 0.5, Infinity, NaN])('rejects invalid day counts (%s)', (days) => {
+    expect(() => addGameDays(createGameDate(1561, 9, 1), days)).toThrow(InvalidGameDateError);
+  });
+
+  it.each([Number.MAX_SAFE_INTEGER + 1, Number.MAX_VALUE])('rejects an unrepresentable year %s', (year) => {
+    expect(() => createGameDate(year, 1, 1)).toThrow(InvalidGameDateError);
+    expect(() => isLeapYear(year)).toThrow(InvalidGameDateError);
+  });
+
+  it('refuses to advance beyond the exact integer calendar range', () => {
+    const end = createGameDate(Number.MAX_SAFE_INTEGER, 12, 31);
+    expect(() => addDay(end)).toThrow(InvalidGameDateError);
+  });
+
+  it('rejects invalid dates even if a duration is zero or a comparison could short-circuit', () => {
+    const invalid = { year: 1561, month: 9, day: 31 };
+    expect(() => addGameDays(invalid, 0)).toThrow(InvalidGameDateError);
+    expect(() => compareGameDates(invalid, createGameDate(1562, 1, 1))).toThrow(InvalidGameDateError);
+    expect(() => compareGameDates(createGameDate(1562, 1, 1), invalid)).toThrow(InvalidGameDateError);
   });
 });

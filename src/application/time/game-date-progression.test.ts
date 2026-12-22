@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createGameDate } from '../../domain/time/game-date';
+import { createGameDate, InvalidGameDateError } from '../../domain/time/game-date';
 import { SIMULATION_TICKS_PER_GAME_DAY } from '../../domain/time/simulation-constants';
 
 import { GameDateProgression } from './game-date-progression';
@@ -108,6 +108,21 @@ describe('GameDateProgression', () => {
 
     expect(progression.currentDate).toEqual({ year: 1589, month: 1, day: 17 });
     expect(progression.pendingSimulationTicks).toBe(0);
+  });
+
+  it.each([30, 31])('retains date and carried ticks when advancing past the representable year from Dec %i', (day) => {
+    const date = createGameDate(Number.MAX_SAFE_INTEGER, 12, day);
+    const progression = new GameDateProgression(date, 1);
+    const days = day === 30 ? 2 : 1;
+    expect(() => { progression.consumeSimulationTicks(days * SIMULATION_TICKS_PER_GAME_DAY - 1); })
+      .toThrow(InvalidGameDateError);
+    expect(progression.currentDate).toEqual(date);
+    expect(progression.pendingSimulationTicks).toBe(1);
+    if (day === 30) {
+      progression.consumeSimulationTicks(SIMULATION_TICKS_PER_GAME_DAY - 1);
+      expect(progression.currentDate).toEqual({ ...date, day: 31 });
+      expect(progression.pendingSimulationTicks).toBe(0);
+    }
   });
 
   it('does not expose its date state for external mutation', () => {

@@ -5,6 +5,7 @@ import {
 } from '../application/domestic/kaizu-checkpoint-repository';
 import { readKaizuCheckpoint } from '../application/domestic/kaizu-restore-contract';
 import type { CastleState } from '../domain/castle/castle-state';
+import { InvalidGameDateError } from '../domain/time/game-date';
 import { SIMULATION_STEP_MS, SIMULATION_TICKS_PER_GAME_DAY } from '../domain/time/simulation-constants';
 import type { CastleId, ClanId, FacilityId, GeneralId, TaskId } from '../domain/types/ids';
 
@@ -73,6 +74,55 @@ describe('explicit Kaizu in-memory checkpoint', () => {
       expect(readKaizuCheckpoint(checkpoint())).toEqual(saved);
     },
   );
+
+  it.each([Number.MAX_SAFE_INTEGER + 1, Number.MAX_VALUE])(
+    'rejects a checkpoint with an unrepresentable calendar year %s without replacing the active trial',
+    (year) => {
+      expect(game().initializeKaizuAgriculture(castle, caps, 240)).toBe(true);
+      game().setTimeScale(2);
+      const before = game();
+      const wire = checkpoint();
+      const saved = readKaizuCheckpoint(wire);
+      const invalid = JSON.stringify({
+        kind: 'kaizu-phase04-trial-v1',
+        ...saved,
+        date: { year, month: 1, day: 1 },
+      });
+      expect(game().restoreKaizuCheckpoint(invalid)).toBe(false);
+      expect(game()).toBe(before);
+      expect(checkpoint()).toBe(wire);
+    },
+  );
+
+  it('refuses both orders and a partial date overflow without changing the restored trial', () => {
+    expect(game().initializeKaizuAgriculture(castle, caps, 240)).toBe(true);
+    const date = { year: Number.MAX_SAFE_INTEGER, month: 12, day: 30 };
+    const wire = JSON.stringify({
+      kind: 'kaizu-phase04-trial-v1',
+      ...readKaizuCheckpoint(checkpoint()),
+      date, pendingTicks: 1,
+    });
+    expect(game().restoreKaizuCheckpoint(wire)).toBe(true);
+    const before = game();
+    const restored = checkpoint();
+    expect(game().orderKaizuAgriculture({ ...order, politics: 50 })).toBe(false);
+    expect(game().orderKaizuCommerce(order)).toBe(false);
+    expect(game()).toBe(before);
+    expect(checkpoint()).toBe(restored);
+    expect(() => { game().consumeSimulationTicks(2 * SIMULATION_TICKS_PER_GAME_DAY - 1); })
+      .toThrow(InvalidGameDateError);
+    expect(game()).toBe(before);
+    expect(checkpoint()).toBe(restored);
+
+    // A smaller valid retry must use the original internal date and pending ticks.
+    game().consumeSimulationTicks(SIMULATION_TICKS_PER_GAME_DAY - 1);
+    expect(game().currentDate).toEqual({ ...date, day: 31 });
+    expect(game().pendingSimulationTicks).toBe(0);
+    expect(game().kaizuAgriculture).toMatchObject({ treasury: 240, task: null, castle: { activeTaskIds: [] } });
+    const after = checkpoint();
+    expect(game().restoreKaizuCheckpoint(after)).toBe(true);
+    expect(readKaizuCheckpoint(checkpoint())).toEqual(readKaizuCheckpoint(after));
+  });
 
   it('round-trips a trial seed with valid governor and facility identifiers', () => {
     const seed: CastleState = {

@@ -8,6 +8,11 @@ const CASTLE_INTERACTIVE_SIZE = 48;
 const CASTLE_MARKER_ALPHA = 1;
 const CASTLE_SYMBOL_COLOR = '#ffffff';
 const CASTLE_SYMBOL_FONT_SIZE = '12px';
+const CASTLE_NAME_OFFSET_Y = CASTLE_MARKER_RADIUS + 6;
+const CASTLE_NAME_FONT_SIZE = '20px';
+const CASTLE_NAME_COLOR = '#f5eed8';
+const CASTLE_NAME_OUTLINE = '#111812';
+const CASTLE_NAME_OUTLINE_WIDTH = 4;
 
 type CastleSelectedHandler = (
   castleId: MapRenderCastleDto['id'],
@@ -22,6 +27,7 @@ export class CastleMapObject extends Phaser.GameObjects.Container {
   private readonly castleId: MapRenderCastleDto['id'];
   private readonly marker: Phaser.GameObjects.Arc;
   private readonly symbol: Phaser.GameObjects.Text;
+  private readonly nameLabel: Phaser.GameObjects.Text;
 
   public constructor(
     scene: Phaser.Scene,
@@ -49,7 +55,17 @@ export class CastleMapObject extends Phaser.GameObjects.Container {
       fontSize: CASTLE_SYMBOL_FONT_SIZE,
     }).setOrigin(0.5);
 
-    this.add([this.marker, this.symbol]);
+    // Names are presentation-only. Keep the existing interactive marker footprint.
+    this.nameLabel = new Phaser.GameObjects.Text(scene, 0, CASTLE_NAME_OFFSET_Y, castle.name, {
+      align: 'center',
+      color: CASTLE_NAME_COLOR,
+      fontFamily: 'sans-serif',
+      fontSize: CASTLE_NAME_FONT_SIZE,
+      stroke: CASTLE_NAME_OUTLINE,
+      strokeThickness: CASTLE_NAME_OUTLINE_WIDTH,
+    }).setOrigin(0.5, 0);
+
+    this.add([this.marker, this.symbol, this.nameLabel]);
     this.setSize(CASTLE_INTERACTIVE_SIZE, CASTLE_INTERACTIVE_SIZE);
     this.setInteractive({ useHandCursor: true });
     this.on(Phaser.Input.Events.POINTER_UP, (pointer: Phaser.Input.Pointer) => {
@@ -66,5 +82,6 @@ export class CastleMapObject extends Phaser.GameObjects.Container {
     this.setPosition(castle.position.x, castle.position.y);
     this.marker.setFillStyle(toPhaserColor(castle.ownerColor), CASTLE_MARKER_ALPHA);
     this.symbol.setText(castle.ownerSymbol);
+    this.nameLabel.setText(castle.name);
   }
 }
