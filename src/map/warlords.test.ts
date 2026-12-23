@@ -13,9 +13,9 @@ describe("warlord / family reference data", () => {
     const castleIds = new Set(castles.castles.map((c) => c.id));
     expect(validateWarlords(data, castleIds)).toEqual([]);
   });
-  it("covers 100+ warlords and 70+ families with status evidence", () => {
-    expect(data.warlords.length).toBeGreaterThanOrEqual(100);
-    expect(data.families.length).toBeGreaterThanOrEqual(70);
+  it("covers 300 warlords and 180 families with status evidence", () => {
+    expect(data.warlords.length).toBeGreaterThanOrEqual(300);
+    expect(data.families.length).toBeGreaterThanOrEqual(180);
     for (const w of data.warlords) {
       expect(w.statusEvidence.leadership.evidence.length).toBeGreaterThan(0);
       expect(w.statusEvidence.weaknesses.length).toBeGreaterThan(0);
