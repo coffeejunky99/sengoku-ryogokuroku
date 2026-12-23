@@ -25,8 +25,11 @@
       #legend-toggle { position: fixed; left: 12px; top: calc(12px + env(safe-area-inset-top));
         min-width: 48px; height: 48px; border: 0; border-radius: 12px; padding: 0 14px;
         background: rgba(0,0,0,.78); color: #fff; font-size: 15px; cursor: pointer; }
-      #legend { display: none; position: fixed; left: 12px;
-        top: calc(68px + env(safe-area-inset-top)); max-width: min(300px, calc(100vw - 24px));
+      /* box-sizing + width cap keep the legend clear of the right zoom
+         column (48px + margins) even at 390px portrait (CJ repro
+         2026-12-23 22:50: right edge 344px overlapped zoom at 330px). */
+      #legend { display: none; position: fixed; left: 12px; box-sizing: border-box;
+        top: calc(68px + env(safe-area-inset-top)); max-width: min(300px, calc(100vw - 84px));
         max-height: calc(100dvh - 160px); overflow-y: auto;
         background: rgba(0,0,0,.85); color: #fff; border-radius: 12px; padding: 12px 16px;
         font-size: 14px; line-height: 1.6; }

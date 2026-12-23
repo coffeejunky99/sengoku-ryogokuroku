@@ -58,6 +58,15 @@ test('map demo boots landscape, zoom buttons work, close castles tap correctly',
   await expect(page.locator('#legend')).toBeVisible();
   await expect(page.locator('#legend')).toContainText('地形');
   await expect(page.locator('#rotate-hint')).toBeHidden();
+  // Regression (CJ repro 2026-12-23 22:50): at 390px portrait the legend
+  // right edge (344px) overlapped the zoom column (starts 330px).
+  const legendBox = await page.locator('#legend').boundingBox();
+  const zoomBox = await page.locator('#zoom-controls').boundingBox();
+  expect(legendBox).not.toBeNull();
+  expect(zoomBox).not.toBeNull();
+  if (legendBox && zoomBox) {
+    expect(legendBox.x + legendBox.width).toBeLessThanOrEqual(zoomBox.x);
+  }
   await page.locator('#legend-toggle').click();
   await expect(page.locator('#legend')).toBeHidden();
   await expect(page.locator('#rotate-hint')).toBeVisible();
