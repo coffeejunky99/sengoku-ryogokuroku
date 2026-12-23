@@ -8,7 +8,7 @@ AK（マップ開発責任者）の独立モジュール。ゲームルール・
 - `data/tile-map.v3.json` — 実地形タイル（96×116、10城・4勢力・13街道）。城は史実所在地の緯度経度から配置
 - `data/japan-overview.v9.json` / `data/routes-historical.v8.json` — 最広域オーバービュー／街道史実注記
 - `assets/castle_stage_1..5.svg` — 独自素材
-- `demo.ts` + ルート `map-demo.html` — 単体試遊デモ（横画面基本・縦画面は回転案内、ドラッグ移動、ホイール/ピンチ/ボタン拡大縮小、城タップ情報。城SVGは `?url&no-inline` 必須：インライン化されるとPhaserのatobで起動不能になる）
+- `demo.ts` + ルート `map-demo.html` — 単体試遊デモ（横画面基本・縦画面は回転案内、ドラッグ移動、ホイール/ピンチ/ボタン拡大縮小、城タップ情報、左上「凡例」開閉（地形6色＋勢力4色・家紋名、描画パレットと同期、出典明記）。城SVGは `?url&no-inline` 必須：インライン化されるとPhaserのatobで起動不能になる）
 
 ## 出典
 - 海岸線・利根川：Natural Earth 10m（パブリックドメイン）

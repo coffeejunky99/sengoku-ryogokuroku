@@ -401,3 +401,24 @@ export class TapGuard {
     return true;
   }
 }
+
+/** Legend entries for the standalone demo / CJ integration. Colours come from
+ *  TERRAIN_COLORS / ROAD_COLOR / clan DTO so the legend can never drift from
+ *  what the renderer actually draws. River and lake share one swatch (same
+ *  colour), matching CJ's integrated 6-swatch legend. Clan entries carry the
+ *  identification symbol because colour alone must not identify a clan. */
+export interface LegendEntry { label: string; colorCss: string; note?: string }
+const cssColor = (n: number): string => `#${n.toString(16).padStart(6, "0")}`;
+export function terrainLegendEntries(): LegendEntry[] {
+  return [
+    { label: "平地", colorCss: cssColor(TERRAIN_COLORS["."]) },
+    { label: "山地", colorCss: cssColor(TERRAIN_COLORS.M) },
+    { label: "森林", colorCss: cssColor(TERRAIN_COLORS.F) },
+    { label: "河川／湖", colorCss: cssColor(TERRAIN_COLORS.R) },
+    { label: "海", colorCss: cssColor(TERRAIN_COLORS.S) },
+    { label: "街道", colorCss: cssColor(ROAD_COLOR) },
+  ];
+}
+export function clanLegendEntries(d: TileMapData): LegendEntry[] {
+  return d.clans.map(c => ({ label: c.name, colorCss: c.color, note: c.identificationSymbol }));
+}

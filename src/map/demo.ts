@@ -8,7 +8,7 @@ import stage3 from "./assets/castle_stage_3.svg?url&no-inline";
 import stage4 from "./assets/castle_stage_4.svg?url&no-inline";
 import stage5 from "./assets/castle_stage_5.svg?url&no-inline";
 import mapJson from "./data/tile-map.v3.json";
-import { validateTileMap, type TileMapData } from "./tile-map";
+import { clanLegendEntries, terrainLegendEntries, validateTileMap, type LegendEntry, type TileMapData } from "./tile-map";
 import { TileMapRenderer } from "./TileMapRenderer";
 
 const data = mapJson as unknown as TileMapData;
@@ -21,7 +21,36 @@ window.addEventListener("error", (e) => {
   show(`<b>起動エラー</b><br>${e.message}<br>再読み込みしても直らない場合は、この文面をそのまま報告してください。`);
 });
 if (errors.length) show(`<b>マップデータ検証エラー</b><br>${errors.join("<br>")}`);
-else show("<b>戦国領国録 マップ試遊デモ</b>（横画面基本）<br>ドラッグで移動、ホイール／ピンチ／右上ボタンで拡大縮小、城をタップで情報表示。");
+else show("<b>戦国領国録 マップ試遊デモ</b>（横画面基本）<br>ドラッグで移動、ホイール／ピンチ／右上ボタンで拡大縮小、城をタップで情報表示。左上「凡例」で地形・勢力の色を確認できます。");
+
+// Legend (fallback parity with CJ integrated build): built from the same
+// palette/DTO the renderer draws, closed by default so it never covers castles.
+const legendEl = document.getElementById("legend");
+const legendToggle = document.getElementById("legend-toggle");
+if (legendEl && legendToggle) {
+  const section = (title: string, entries: LegendEntry[]) => {
+    const h = document.createElement("h2"); h.textContent = title; legendEl.append(h);
+    const ul = document.createElement("ul");
+    for (const e of entries) {
+      const li = document.createElement("li");
+      const sw = document.createElement("span");
+      sw.className = "swatch"; sw.style.background = e.colorCss;
+      li.append(sw, document.createTextNode(e.note ? `${e.label}（${e.note}）` : e.label));
+      ul.append(li);
+    }
+    legendEl.append(ul);
+  };
+  section("地形", terrainLegendEntries());
+  section("勢力（旗・領地色面）", clanLegendEntries(data));
+  const foot = document.createElement("p");
+  foot.className = "note";
+  foot.textContent = "領地色面は最寄り城による試作表示です。海岸線：Natural Earth（パブリックドメイン）、標高：国土地理院 標高タイルを編集・加工。";
+  legendEl.append(foot);
+  legendToggle.addEventListener("click", () => {
+    const open = legendEl.classList.toggle("open");
+    legendToggle.setAttribute("aria-expanded", String(open));
+  });
+}
 
 class MapDemoScene extends Phaser.Scene {
   private mapRenderer: TileMapRenderer | undefined;

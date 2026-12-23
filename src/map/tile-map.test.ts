@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import mapJson from "./data/tile-map.v3.json";
-import { SELECTION_RING_RADIUS, castleLabelSide, pickCastleAt, selectionRingScale, TapGuard, validateTileMap, type TileMapData } from "./tile-map";
+import { ROAD_COLOR, SELECTION_RING_RADIUS, TERRAIN_COLORS, castleLabelSide, clanLegendEntries, pickCastleAt, selectionRingScale, TapGuard, terrainLegendEntries, validateTileMap, type TileMapData } from "./tile-map";
 
 describe("AK tile map data (v3, real terrain)", () => {
   const data = mapJson as unknown as TileMapData;
@@ -87,5 +87,29 @@ describe("TapGuard (consecutive castle taps, CJ reproduction 2026-12-23)", () =>
     g.onPointerDown();
     expect(g.tryResolve(7)).toBe(true);
     expect(g.tryResolve(7)).toBe(false);
+  });
+});
+
+describe("legend entries (standalone demo fallback)", () => {
+  const data = mapJson as unknown as TileMapData;
+  it("terrain legend is the 6 swatches the renderer draws, colours in sync", () => {
+    const entries = terrainLegendEntries();
+    expect(entries.map(e => e.label)).toEqual(["平地", "山地", "森林", "河川／湖", "海", "街道"]);
+    const hex = (n: number) => `#${n.toString(16).padStart(6, "0")}`;
+    expect(entries.map(e => e.colorCss)).toEqual([
+      hex(TERRAIN_COLORS["."]), hex(TERRAIN_COLORS.M), hex(TERRAIN_COLORS.F),
+      hex(TERRAIN_COLORS.R), hex(TERRAIN_COLORS.S), hex(ROAD_COLOR),
+    ]);
+    // River and lake share a colour, so one combined swatch is honest.
+    expect(TERRAIN_COLORS.R).toBe(TERRAIN_COLORS.L);
+  });
+  it("clan legend covers the 4 clans with symbol notes, not colour alone", () => {
+    const entries = clanLegendEntries(data);
+    expect(entries).toHaveLength(4);
+    expect(entries.map(e => e.label)).toEqual(data.clans.map(c => c.name));
+    for (const e of entries) {
+      expect(e.colorCss).toMatch(/^#[0-9a-fA-F]{6}$/);
+      expect(e.note).toBeTruthy();
+    }
   });
 });
