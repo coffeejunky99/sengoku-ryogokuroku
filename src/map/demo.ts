@@ -48,6 +48,7 @@ if (legendEl && legendToggle) {
   legendEl.append(foot);
   legendToggle.addEventListener("click", () => {
     const open = legendEl.classList.toggle("open");
+    document.body.classList.toggle("legend-open", open);
     legendToggle.setAttribute("aria-expanded", String(open));
   });
 }

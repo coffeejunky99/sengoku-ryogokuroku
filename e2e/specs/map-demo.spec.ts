@@ -50,4 +50,15 @@ test('map demo boots landscape, zoom buttons work, close castles tap correctly',
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator('#rotate-hint')).toBeVisible();
   await expect(page.locator('#panel')).toContainText('葛尾城');
+
+  // Regression: legend and rotate hint share the slot under the toggle in
+  // portrait; opening the legend must hide the hint (no overlap), and
+  // closing it must bring the hint back.
+  await page.locator('#legend-toggle').click();
+  await expect(page.locator('#legend')).toBeVisible();
+  await expect(page.locator('#legend')).toContainText('地形');
+  await expect(page.locator('#rotate-hint')).toBeHidden();
+  await page.locator('#legend-toggle').click();
+  await expect(page.locator('#legend')).toBeHidden();
+  await expect(page.locator('#rotate-hint')).toBeVisible();
 });
