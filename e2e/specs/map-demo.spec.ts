@@ -12,6 +12,30 @@ test('map demo boots landscape, zoom buttons work, close castles tap correctly',
   await page.waitForFunction(
     () => (window as unknown as { __mapDemoReady?: boolean }).__mapDemoReady === true,
   );
+  // Regression (CJ 2026-12-24 08:15): at the smallest landscape size the
+  // legend must clear the bottom panel for the initial guidance too (not
+  // only after a castle is selected), keep clear of the zoom column, and
+  // scroll internally down to the source note.
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.locator('#legend-toggle').click();
+  await expect(page.locator('#legend')).toBeVisible();
+  const initialLegendBox = await page.locator('#legend').boundingBox();
+  const initialPanelBox = await page.locator('#panel').boundingBox();
+  const initialZoomBox = await page.locator('#zoom-controls').boundingBox();
+  expect(initialLegendBox).not.toBeNull();
+  expect(initialPanelBox).not.toBeNull();
+  expect(initialZoomBox).not.toBeNull();
+  if (initialLegendBox && initialPanelBox && initialZoomBox) {
+    expect(initialLegendBox.y + initialLegendBox.height).toBeLessThanOrEqual(initialPanelBox.y);
+    expect(initialLegendBox.x + initialLegendBox.width).toBeLessThanOrEqual(initialZoomBox.x);
+  }
+  await page.locator('#legend').evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  await expect(page.locator('#legend .note')).toContainText('Natural Earth');
+  await expect(page.locator('#panel')).toContainText('マップ試遊デモ');
+  await page.locator('#legend-toggle').click();
+  await expect(page.locator('#legend')).toBeHidden();
+  await page.setViewportSize({ width: 844, height: 390 });
+
   const zoom = () =>
     page.evaluate(() => (window as unknown as { __mapDemoZoom?: number }).__mapDemoZoom ?? 0);
   const initial = await zoom();

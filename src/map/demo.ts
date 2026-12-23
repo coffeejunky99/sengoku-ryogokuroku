@@ -16,6 +16,14 @@ const errors = validateTileMap(data);
 const panel = document.getElementById("panel");
 if (!panel) throw new Error("panel element missing");
 const show = (html: string) => { panel.innerHTML = html; };
+// Publish the panel's measured height so the legend's max-height always
+// clears it (initial guidance vs castle info vs larger text / safe-area).
+const publishPanelReserve = () => {
+  const reserve = panel.offsetHeight + 12 + 8; // bottom margin + gap
+  document.documentElement.style.setProperty("--panel-reserve", `${String(reserve)}px`);
+};
+publishPanelReserve();
+if (typeof ResizeObserver !== "undefined") new ResizeObserver(publishPanelReserve).observe(panel);
 // Surface boot failures in the panel so a playtester never faces a silent blank canvas.
 window.addEventListener("error", (e) => {
   show(`<b>起動エラー</b><br>${e.message}<br>再読み込みしても直らない場合は、この文面をそのまま報告してください。`);

@@ -16,7 +16,7 @@ AK（マップ開発責任者）の独立モジュール。ゲームルール・
 - 河川（利根川以外）・湖：概略配置。国土数値情報W05は非商用許諾のため埋め込んでいない
 
 ## 試遊（12/27）
-1. `npm ci && npm run dev` → `http://localhost:5173/map-demo.html`（スマホは同一LANで `--host`）
+1. `npm ci && npm run dev` → `http://localhost:5173/map-demo.html`（待受は127.0.0.1のみ。LAN公開になる `--host` 単独は使わない）
 2. または `npm run build && npm run preview` → `/map-demo.html`
 3. ゲーム本体は `/`（CJ統合ビルド）
 
