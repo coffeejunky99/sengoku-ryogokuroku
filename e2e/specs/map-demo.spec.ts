@@ -10,4 +10,11 @@ test('map demo boots and renders a canvas at smartphone viewport', async ({ page
   await page.waitForFunction(
     () => (window as unknown as { __mapDemoReady?: boolean }).__mapDemoReady === true,
   );
+  const zoom = () =>
+    page.evaluate(() => (window as unknown as { __mapDemoZoom?: number }).__mapDemoZoom ?? 0);
+  const initial = await zoom();
+  await page.locator('#zoom-in').click();
+  expect(await zoom()).toBeGreaterThan(initial);
+  await page.locator('#zoom-reset').click();
+  expect(await zoom()).toBeCloseTo(initial, 5);
 });

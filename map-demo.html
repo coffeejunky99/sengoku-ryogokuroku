@@ -12,10 +12,20 @@
         background: rgba(0,0,0,.78); color: #fff; border-radius: 12px; padding: 12px 16px;
         font-size: 15px; line-height: 1.5; pointer-events: none;
       }
+      #zoom-controls { position: fixed; right: 12px; top: calc(12px + env(safe-area-inset-top));
+        display: flex; flex-direction: column; gap: 8px; }
+      #zoom-controls button { width: 48px; height: 48px; border: 0; border-radius: 12px;
+        background: rgba(0,0,0,.78); color: #fff; font-size: 20px; cursor: pointer; }
+      #zoom-controls button:active { background: rgba(60,60,60,.9); }
     </style>
   </head>
   <body>
     <div id="game"></div>
+    <div id="zoom-controls">
+      <button id="zoom-in" type="button" aria-label="拡大">＋</button>
+      <button id="zoom-out" type="button" aria-label="縮小">－</button>
+      <button id="zoom-reset" type="button" aria-label="全体表示" style="font-size:13px">全体</button>
+    </div>
     <div id="panel">読み込み中…</div>
     <script type="module" src="/src/map/demo.ts"></script>
   </body>

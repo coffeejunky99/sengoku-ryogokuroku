@@ -16,8 +16,12 @@ const errors = validateTileMap(data);
 const panel = document.getElementById("panel");
 if (!panel) throw new Error("panel element missing");
 const show = (html: string) => { panel.innerHTML = html; };
+// Surface boot failures in the panel so a playtester never faces a silent blank canvas.
+window.addEventListener("error", (e) => {
+  show(`<b>起動エラー</b><br>${e.message}<br>再読み込みしても直らない場合は、この文面をそのまま報告してください。`);
+});
 if (errors.length) show(`<b>マップデータ検証エラー</b><br>${errors.join("<br>")}`);
-else show("<b>戦国領国録 マップ試遊デモ</b><br>ドラッグで移動、ホイール／ピンチで拡大縮小、城をタップで情報表示。");
+else show("<b>戦国領国録 マップ試遊デモ</b><br>ドラッグで移動、ホイール／ピンチ／右上ボタンで拡大縮小、城をタップで情報表示。");
 
 class MapDemoScene extends Phaser.Scene {
   private mapRenderer: TileMapRenderer | undefined;
@@ -42,7 +46,9 @@ class MapDemoScene extends Phaser.Scene {
         (c.lat && c.lon ? `<br>史実所在地：${c.lat.toFixed(4)}, ${c.lon.toFixed(4)}` : ""));
     });
     this.mapRenderer.draw(data, { zoom: fit, territory: "prototype" });
-    (window as unknown as { __mapDemoReady?: boolean }).__mapDemoReady = true;
+    const w = window as unknown as { __mapDemoReady?: boolean; __mapDemoZoom?: number };
+    w.__mapDemoReady = true;
+    w.__mapDemoZoom = cam.zoom;
 
     const applyZoom = (z: number, anchor?: Phaser.Input.Pointer) => {
       const clamped = Phaser.Math.Clamp(z, fit * 0.8, 3);
@@ -54,7 +60,17 @@ class MapDemoScene extends Phaser.Scene {
         cam.scrollY += before.y - after.y;
       } else cam.setZoom(clamped);
       this.mapRenderer?.setZoom(cam.zoom);
+      (window as unknown as { __mapDemoZoom?: number }).__mapDemoZoom = cam.zoom;
     };
+    // On-screen zoom buttons: playtest must work even without wheel/pinch.
+    const bindZoom = (id: string, fn: () => void) =>
+      document.getElementById(id)?.addEventListener("click", fn);
+    bindZoom("zoom-in", () => { applyZoom(cam.zoom * 1.4); });
+    bindZoom("zoom-out", () => { applyZoom(cam.zoom / 1.4); });
+    bindZoom("zoom-reset", () => {
+      applyZoom(fit);
+      cam.centerOn(data.logicalWidth / 2, data.logicalHeight / 2);
+    });
 
     let dragging: Phaser.Input.Pointer | undefined;
     let pinchDist = 0;
