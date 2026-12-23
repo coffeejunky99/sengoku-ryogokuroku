@@ -1,0 +1,26 @@
+{
+  "status": "annotation-only; game routes and roadTiles unchanged. Edo highways postdate Sengoku setting; corridor = later road roughly following same terrain passage.",
+  "checkedAt": "2026-12-23",
+  "sources": [
+    {"name": "国土交通省 五街道マップ", "url": "https://wwwtb.mlit.go.jp/kanto/kankou/kankou/edokaidoportal/map/pdf/map1.pdf"},
+    {"name": "国土交通省 旧三国街道", "url": "https://www.mlit.go.jp/tagengo-db/common/001927523.pdf"},
+    {"name": "塩尻市 文化財保存活用計画（中山道・善光寺街道）", "url": "https://www.city.shiojiri.lg.jp/uploaded/attachment/28381.pdf"},
+    {"name": "北国街道 (信越) 概要（追分-善光寺-高田）", "url": "http://ja.wikipedia.org/wiki/北国街道_(信越)"},
+    {"name": "甲州街道 概要（江戸-甲府-下諏訪、戦国期は未整備）", "url": "https://ja.wikipedia.org/wiki/%E7%94%B2%E5%B7%9E%E8%A1%97%E9%81%93"}
+  ],
+  "notes": [
+    {"routeId": "route_kasugayama_sakado", "corridor": "北陸道〜三国街道接続部（越後国内）", "confidence": "medium", "note": "単一の江戸街道に対応せず、越後平野〜魚沼への国内連絡として妥当。直結の宿場街道名は付けない。"},
+    {"routeId": "route_kasugayama_kaizu", "corridor": "北国街道（追分〜善光寺〜高田）", "confidence": "high", "note": "善光寺経由で高田（春日山近傍）へ至る脇往還の回廊と一致。"},
+    {"routeId": "route_sakado_minowa", "corridor": "三国街道（高崎〜寺泊）", "confidence": "high", "note": "高崎（箕輪近傍）から三国峠を越え越後へ至る回廊。坂戸はその沿線域。"},
+    {"routeId": "route_kaizu_katsurao", "corridor": "北国街道・松代道近傍（千曲川沿い）", "confidence": "medium", "note": "近距離の千曲川沿い連絡。東脇往還（松代道）の回廊域。"},
+    {"routeId": "route_kaizu_fukashi", "corridor": "善光寺街道（洗馬〜善光寺）", "confidence": "high", "note": "松本（深志）から善光寺（海津近傍）へ北上する北国脇往還。"},
+    {"routeId": "route_katsurao_fukashi", "corridor": "善光寺街道支線域（筑北〜松本）", "confidence": "medium", "note": "葛尾から松本盆地への局地連絡。単独の幹線名なし。"},
+    {"routeId": "route_fukashi_tsutsujigasaki", "corridor": "中山道（下諏訪）〜甲州街道裏街道（甲府〜下諏訪）", "confidence": "high", "note": "史実回廊は諏訪経由で迂回する。A*直線寄り経路はこの迂回を再現していない点に注意（見た目調整はCJ判断）。"},
+    {"routeId": "route_tsutsujigasaki_odawara", "corridor": "甲斐〜相模連絡（東海道・足柄方面接続）", "confidence": "low", "note": "甲州街道は江戸方面で小田原直結ではない。戦国期の甲斐〜相模往来の抽象化として扱い、街道名を断定しない。"},
+    {"routeId": "route_kaizu_minowa", "corridor": "北国街道（海津〜追分）〜中山道（追分〜高崎）", "confidence": "high", "note": "碓氷峠経由で信濃と上州を結ぶ幹線回廊。"},
+    {"routeId": "route_minowa_hachigata", "corridor": "中山道近傍〜武蔵連絡", "confidence": "medium", "note": "高崎から武蔵北部（鉢形）への局地連絡。幹線そのものではない。"},
+    {"routeId": "route_minowa_matsuyama", "corridor": "上州〜武蔵連絡", "confidence": "medium", "note": "箕輪から武蔵松山への局地連絡。単独の幹線名なし。"},
+    {"routeId": "route_hachigata_matsuyama", "corridor": "武蔵国内連絡", "confidence": "medium", "note": "近距離の武蔵国内連絡として妥当。"},
+    {"routeId": "route_hachigata_odawara", "corridor": "武蔵〜相模連絡（東海道接続域）", "confidence": "low", "note": "単一幹線に対応しない抽象化。江戸方面を経由する史実回廊とは異なる。"}
+  ]
+}

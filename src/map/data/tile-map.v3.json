@@ -1,0 +1,1487 @@
+{
+ "schemaVersion": 2,
+ "status": "prototype-v3-gsi-elevation",
+ "logicalWidth": 1536,
+ "logicalHeight": 1856,
+ "tileSize": 16,
+ "columns": 96,
+ "rows": 116,
+ "origin": "top-left",
+ "projection": {
+  "type": "equirectangular",
+  "lon0": 137.55,
+  "lon1": 140.25,
+  "lat0": 34.95,
+  "lat1": 37.6
+ },
+ "terrainCodes": [
+  ".",
+  "M",
+  "F",
+  "R",
+  "L",
+  "S"
+ ],
+ "terrainRows": [
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS..............FMFMMMMMMFFFFFFFFF.FFF.......FMMFMMFFFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS........FF...FFMMMMMMFMFFFFFFFFFFFFF........FFFFF.MMFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS.............R.FFMMMMMFMFMMFMFFMMFFFF.F.......FF....MMMM",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS.............RF..FFMMMMMFFMMMMMMFFFFFF.FF.....FF.....FFMF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS..FF.........R..FFFMMMMMFFMMFFFFMFFFFFFFFF....FF.....FFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS...F.......F.RRFFFFFMFFMMMMMMFFFFFFFFFFFFFF....FFFF...FFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS..F.......FF.R.FFFFMMFMFFFFMFMFFFFFMFFFFFF....FFFFFF..FFFM",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS..F........FFFRFFFMMMMFFFFFFMFFFFFMFFFFFFFFF.F.FFFFFF..FFMF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS....FF....FFFRFFFFMMMFMFFFFMMFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS..........FFFFRFFFFMMMMFFFFFFFFFMFFFFMMFMMFMFFFFFFFFFFFFFFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS............FFFRRFF.FFMMMMMMFFFFFFFFFFFMFFMMFFFMFMMMFFFFFFFFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSFF....FF....FFFFRFF.FFFFFMMMMFFFFFFFFFFFFFFMFFFMMMMMMMFFFFFFMFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS.FMFF..FF..FF.FFFRRFFFFMFFFMMFFFFFFFFFFFFFFFFFFFMFMMMMMFFFFFFFFF.",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS..MMFF..FF..F.FFFFR.FFFFMFMMMMMFFFFFFFFFFFFFFFFFFFMMFFFFFFFFFFFF..",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSS...MMFF.F......FFFFRR.FMMMFMMMFMMFFFFFFMMFFFFFFFFFMFFFFFMFFFFFFF.FF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSS.....FFFFFFF...FFF.RRR..FFMFMMMMMMMFMFFMMFFFFFFFFFFFFFFFMMMFFFFFFFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSS.....FMFFMMF.FF..FRR..R.FFFFFFMMMMMMMMMMFMMFFF.FFFFFFFFFFMFMFF.FFFFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSS.......FFFFF.F.FF.RR.FRRFFFFFFFMMFMMMMMFMMFFFFFFFFFFFFMMFFMMFFFFFFFFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSR......FFFFF..FFFF.RR.FFR..FFFFMFMMMMFFMMMMFMFFFFFFFFFFFMMMMMMMFFFFF.FF.",
+  "SSSSSSSSSSSSSSSSSSSFF.F.R......FFFFFF.FFFRR.F.FFR.FFMMMMFFMFFFMMMMMFMFFFMFFFFFFFFMMMMMMMFFF...FF",
+  "SSSSSSSSSSSSSSSSSSFF.FF.R.......FFFFF..FRR..FFFFRFMMMMMFFFMFFFFMMMMMMFFFFMFMFFFFMMMMMMMMFFF.....",
+  "SSSSSSSSSSSSSSSSFFFFFFFRR.....FFFFFFFF.RRF..FFFFRFFMMMMMMMMFFFFMMMMFMFMFFFFFFFMFMMMMMFMFF.......",
+  "SSSSSSSSSSSSSSFF.FFFFFFR.....F.FFFFFFRRFF..FFFFR.FMMMMMMMMMFFFMMMMMMMFFFFFFFFFFFMMMMMMFFF......F",
+  "SSSSSSSSSSSSSFMFFFFFFMFR....F.FFFFFFRRFFFFFFFFFRFMMMMMMMMFFFFFMMMMFFFFMMMFFFFFFMMMMMFFFF.....F.F",
+  "SSSSSSSSSSR..FMMMMFFMMFR...FFFFFFMRRRFFF.FFFFF.RMFMMMMMMMMMFFMMMMMMFFFMMMMMFFFMMMMMMF........FFF",
+  "SSSSSSSSF.R.FFFFMMFFMMFR.FFFFFFMFRRFMFF.FFFFM..RMMMMMMMMMMMMFFMMMMMMFFFMFFFMFFMMMMMMF........FFF",
+  "SSSSSFFFMFRFFMMMFMMMMMRRFFFFFFFFRRMMFFFFFFMMFFMRMMMMMMMMMMMMFMMMFMFMMMMMFFMFFMMFMFMM.........FFF",
+  "SSFFFMFFMMRFFMMMMMMMFFR.FFFFMMRRRFFFFFFFFFFMFMFRMMMMMMMMMMMMMMMFMMFMMFMMFFFMMFFFFMMF.........FFF",
+  ".FMMMMMMMMRFFMMMMMMMMRRFFFFFMMRFMFFFFFFMFFMMMMRRFMMFFMMMMMMMFMMMFMMMMMMFMMMMFMFFFFFF..........FF",
+  ".MMMMMMMMMRMMMMMMMMMMRFFFFFFFRFFMFMFFFFMMFMMMFRMMMMMMFMMFMFFFFFMMMMMMMFFMMMFFFFMMFFF.........FFF",
+  "FFMMMMMMMMRMFMMMMMMMMRFFFFFFMRFMMFMFMFMMFMMFMFRMMMMMFRFFFMFMMMMMMMMMMFFFFMFMFMMMFFFF.........FFF",
+  "FMMMMMMMMMRMMMMMMFMMRRFFFFFFRRFMMMMMMMMMMMFFMMRMMMMFMRFFMMMMFMFMMMMMFFFFMMFFFMMMMFF..........FFF",
+  "FFMMMMMMMMRRMMMMMFFMRFFLFFFFR.FMMMFMMMMMMMFMMMRMMMMFFRFFMMFMMFMMMMMMMMMMMMMFFFFFFFF.........FFFF",
+  "MMMMMMMMMMMRFFMMMMMFMMLLLMFRRFFMMFFFMMMMMMFFMMMMMMMMRRMFMFFMFFMMMMMMMMMMMFMMMFFFFFF.........FFFF",
+  "MMMMMMMMMMMRFFMMFMMFMMLLFFFRFMMFMMFMMMMMMMMMMMMMMMMRRMMMMMFFMFMMMMMMMMMMMFMFFFFFFF...........FF.",
+  "MMMMMMMMMMMRMMMMMMMFFFF.FFFRFFMFMFFFMMMMMMMMFMMMMMRRMMFMMMFFFFMMMMMFMMMMMFFFRFFFFF...........FF.",
+  "MMMMMMMMMMMRFMMMMMMFMMFFF.RF.FFMMMMMMMMMMMMMFMMMMFRMMFFMMMFFFMMMMMFFLLMMFFFFR....F..............",
+  "MMMMMMMMMMMRMMMMMMFFFMFFFFR..FFMMMMMMFMMMMMMMMMFMMRFFFFFFFFFFMMMMFFLLLMFFFF.R.................F.",
+  "MMMMMMMMMMMRFMMMFFFFFMFFFRR.FFMFMFMMMMMMMFMMMMFFMFRFFFFMMFMFFMMFMMMLLLMFMFF.R.....F............F",
+  "MMMMMMMMMMFRFFFFFMFFFFFFFR.FFFMFMMMMMMMMMMMMMFMMFFRRMFFFMFMFMMMMMMMMMMMMMFFFR....FF............F",
+  "MMMMMMMMMMFRFFFFMFFFMFF.RR.FFFMMMMMMMFFFFMMFMFFFMFFRFFFFFFFMMMFMMMMMMMMMFFFFR....F..............",
+  "MMMMMMMMMMFRFFFFMMFFFMF.R..FMMMMMMMMFFFFFFFFMFFFFFFFR.FFFFFMFFFMMMFFMMFFMFFFR...F...............",
+  "MMMMMMMMMMFFRFFFFFFFFF.RR.FFFMMMMFMMFFFFFFFFFFFFFFFFRFFFFFMFFFFMMMFFMFMMFFFFR.FF................",
+  "MMMMMMMMMMFFRFFFFFFFF..RFMMMMMMMMMMMFFFFFFFFFFFFFFFMRRFFFFFFFFFMMMMFMMMFMFFFR................F..",
+  "MMMMMMMMMFFFRFFFFFFFF.RRMMMFMMMMMFFFFFFFFFMMF..MMFFMFRFFFFMFFFMMMMFFFMMMFF.FR...................",
+  "MMMMMMMMMFFFRFFFFFFF.RRFMFMFMMMMFFFFFFFFMFFFFFFFFMFFRRFFMLLFFFFRMMFFFMMFFFF.R...................",
+  "MMMMMMMMFFFFFMFFFFFFRRRFFMMFFMMMFFFFFFMMMFFFFFFFFF.FRFFFFMMMFMFFRFFMMMFFFFF.R...................",
+  "MMMMMMMMMF.FFFFFFFFRRFRMMMMFFFMFFFFF.FMFFFFFFFFFFFF.RFFFMMMFFFFMRMMMMFFFFFF..R..................",
+  "MMMMMMMMFM.FMFFMFFFRFFFRFMMFMFFFFFFF.FFFFFFFFFLLMMF.RFFFFFFFFFFFRRMFFFFFFFFF.R.................F",
+  "MMMMMMMMMF.FFFFFMFRMMFFRFFFFMMFFFFFFF.FMMMFFFFLLFMF.R.FFFFFFFFFFMRFFFFFFFFFF.R................F.",
+  "MMMMMMMMMFFFFFFFFRRFMFFRMMFMMMMMFFFFFFFMFFFFFFFMFFF.RR......F.FFFRRFFFFF.FF..R..............F.F.",
+  "MMMMMMMMMM..FFFFRRMFMFFRRMFMMMMMMMMMF.FFMFFFFFFFFF...R.........FFFRFFFFF..F..R.............FFF.F",
+  "MMMMMMMMMM..FFFFRMFFFFF.R.FFFMMMMMMMFFFMFFFFFFFFF....R..........FFRFF.F..FF..R............F.FFF.",
+  "MMMMMMMMMF..FFFFRFFMFF..RR.FFFFMMMMMFFFFFFFFFFFF.....R...........FRR.F...FF..R............FF....",
+  "MMMMMMMMMM..FFFRRMMMMF..FRFFFFFFFFFFFF.FFFFFFF........R............R.F...FFFFR..................",
+  "MMMMMMMMMMF..FFRFMMFFFMMFRRFFFFFFFFFF.FFFFMF..........RR...........RRF........R............FFFFF",
+  "MMMMMMMMMMF..FFRFMMFFFMFFFR.FFFF..FFF.FFMMMF...........RR...........R.........R............FMFFF",
+  "MMMMMMMMMMM...FRMMMMMMMFFFRRFFF...FFFFFFFFMF............RR..........R.........R............FM.FF",
+  "MMMMMMMMMMF...FRFMMFFMMFFFFRFF....FFFFFFFFFFF............RR.........RR........R...........FFF...",
+  "MMMMMMMMMMF...RRMMMMMMFMMFFRRFF...FFFFMFFFFFF.............RRRR.......R........R..........FMFF...",
+  "MMMMMMMMMMF....FMFMMMMMMFFFFRFFF..FFFFMMMMFF.FFFFFFF..........RRRRR..RR.......RR.........FMM....",
+  "MMMMMMMMMMF....FMFMMMFMFFFFFRFFFFFFFFFMMMMMFFMFFMFFFFF............RRRRRRR......R...........FFFF.",
+  "MMMMMMMMMMFF...FFMMMFFMMFFFFRRFFFFFFFMFMFFMMMMMFMMFFFFF.............R.R.RRR....R...........FFFF.",
+  "MMMMMMMMMMMF...FMMMMFFFFFFFFFRFFFFFFFMMMMFMMMFFFMMMMFFFFFF............RR..RRR..R............F...",
+  "MMMMMMMMMMMFF..FMMFFFFFFFFMMFRRFFFFMMFFMMMMFMMMFMFFFFFFFF...................RRRR................",
+  "MMFMMMMMMMMFFFFFFMFFFFMFFFMMMFRFFFFFMFFMMFMFMMMFMFMMMFF.FRRR..................RRR...............",
+  "MMMMMMMMMMFMFFFFFFLLMFFMMMMMMFRFFFFFFFFFMMMMFMMFMMFFFFF.RR.R...................RR...............",
+  "MFMMMMMMMMMFFFFFFFLLLFFFFFFMMMFFFFFFFMFMMMMFFFMMFFFFFFRRRFFFR...................RR..............",
+  "MMMMMFMMMFMMMFFFFFLLLFFFFFFMMMMFFFFFMMMMMMMFMMMMFFF.RRRFFFFFRR..................RR..............",
+  "MMMMMMMMFMMMFMFFFFFF.FFFFFFMMMMFFFFMFFFMMFFMMMMMFFRRR..FFFMFFRR..................RR.............",
+  "FFFFMMFMFMFMMMMFFFFRM.FFFFFMMMMFFFFFFFFMMMMMMMMMRRRF.F.FMFMFF.RR.................RRR............",
+  "FFFFMMFFFMMMMMMFFFFRFMF.FFFMMMMFFFFFFFFFFMMMMMRRRFMFFFMMMFFMFF.R.................RRRR...........",
+  "FFFFMFMFFMMMMFF.FFRRFFFFFFFMMMRRFFFFMMMMMMMMMMRMMMMMMMMMMFFFFF.RR.................R.R...........",
+  "FFFFFFFMFMMMMMF.FMRFFFMFFFFMMMFRFFFFMMMMMMMMMMMMMMMMMMMMMFFFFF..RR................R..RR.........",
+  "FFFFFFFFMFMMMF..FFRFFFMMFFFFFFFRFFFFMMMMMMMMMMMMMMMMMMMMMFFFFFF..RR...............RR..RRR.......",
+  "FMFFFFMFMMMMMF..FMRFFMMMMFFFFFFRMFFMFMMMMMMMMMMMMMMMMMMMMFFFF......R..............RR....RRR.....",
+  "FMFFFFFMMMMMFF...FRFMMMMMMFFFFFRRMFFMMMMMMMMFMMMMMMMMMMMMMFFF.......RR............RR......RRRRRR",
+  "FFFFFMMMMMMMMF..FRRFMMMMMMFFFF.FRFFFFFFMMMMMFFMMMMMMMMMMMFFF.........RR............R............",
+  "FFFFMMFMMMMMMF.FFRMMMMMMMMMFFF.FRMFFMMFMMMMMFFMMMMMMMMMRMFFF..........RR...........R............",
+  "FFFMMFMMMMMMMFFFFRMMMMMMMMMFFFFFRFMMMMMFMMMMFMMMMMMMMMMRRRFF...........RRR.........R............",
+  "FFFMMFMMMMMMMFFFFRMMMMMMMMMMFFFFRRFFMFMMMFMMMMMMMMMMMMMMMRRR.............RR........R........LLL.",
+  "FFFFFMMMMMMMF..FFRMMMMMMMMMMFMFFFRFMMFFFFFFFFMMMMMFMMMFMMMFRRR............RRR......R........LLL.",
+  "MMFMMMMMMMMMF.FFMRFMMMMMMMMMMMM.FRFFMMMFFFFFMFMFMMMMMFFFMMFF.RRR............RR.....R............",
+  "MMMMFMMMMMMMFFFFRRMMMMMMMMMMMMMF.RRRRFMFF.FMFFMMMMMMFMMFMFFF...RRR............R....R............",
+  "MMMMMMMMMMMFFFMFRFMMMMMMMMMMMMMF....RFF...MMFFMFFMMMMMFMFFFF.....RRR...............R.S..........",
+  "MMMFFFMMMMMMFFFFRMMMMMMMMMMMMMMF....R....FMMMMMMMRRMMMFFFFFFF......RR..............R.SSS........",
+  "MMFFFMMMMMMMFFFFRMMMMMMMMMMMMMMF....RR..FFFMMMMFFFRRRF..FFFFF.......RRR.........SSSRSSSSS.......",
+  "MMMMMMMMMFMFFFFFRMMMMMMMMMMMMMMF.....RFFMMMFFFFFMFFFRRMFFFFFFF........RRR......SSSSSSSSSSS......",
+  "MFMMFFMMFFMFFFFFRMMMMMMMMMMMMMMF....FRMMMMMMMMMFMMFFFFRRFFFFFFF.........RRR....SSSSSSSSSSS......",
+  "MMMMMFFFMMFFFFFRRFMMMMMMMMMMMMMF.FFFMRMMMMMMMMFFFFFMMMMRRRFFFFF...........RRR...SSSSSSSSSSS.....",
+  "FMMFFFFMMFF.FFFMMMMMMMMMMMMMMMMFFMMMFRMMMMLLMMFFFMMMMMMMMRFFMF..............RRR.SSSSSSSSS.......",
+  "FMMFFMFMF..FFFMMMMMMMMMMMMMMMMMFFFMMMRMMMMLLMFMMMFMMFMMMFRRFFF.................SSSSSSSSS........",
+  "FMMMFFMFFF.FFFMMMMMMMMMMMMMMMMMFFFFMMRLLFFLL.FMMMMFFFMMMMMRRFFF...............SSSSSSSSSS........",
+  "MMFMMFFFFFFFFFMMMMMMMMMMMMMMMMMFFFMMLRRLFFFFFFFFMMFMMMMMMMMRMF.............S.SSSSSSSSSS.........",
+  "MMMMFFFFFFFFFMMFMMMMMMMMMMMMMMFFFMMMMFRFFFFFFFLLFFFMFMMMMMMRRF..............SSSSSSSSS...........",
+  "MMMMFFFFFFFFFMMMMMMMMMMMMMMMFFMFFMMMMFRFFFFFFFLLFFFFMMFMMMMMRR..............SSSSSSSS............",
+  "FFMMFFMFFFFFFMMMMMMMMMMMMMMMMMMMMMMM.FRFMMMMFFLLMFMMMFFFFFFFFR............SSSSSSSSSS............",
+  "FFMMFFFMFFMMMMMMMMMMMMMMMMMMMMMFMMMMFFRFMMMMFFFMFFFFFMFFF.....R............SSSSSSSSS............",
+  "FFMMFMFFFFFFMMMMMMMMMMMMMMMMMMMFMMMM.FRFMMMMFFFFFRRFMM..FFF...RR...........SSSSSS...............",
+  "MMFFFMMMFFFMMMMMMMMMMMMMMMMMMMMMMMMMFFRFMMMMFFFF..RRRMF...F....R...........SSSSSS...............",
+  "MFFFFFFFFFFMMMMMMMMMMMMMMMMMMMMMMMMFFFFRMFFFFFFF..FFFRRF..F....SSSSSS.S....SSSSS........F.......",
+  "FFFFFFFMMFFMMMMMMMMMMMMMMMMMMMMFFMFFFFFRFFFFFFFF.FMFFFRR....SSSSSSSSSSSS....SSSSSS.....F........",
+  "FFFFFFFFFFMMMFMMMMMMMMMMMMMMMMMMFFMF..FRFFFFFFFF.FFFFFMFR.SSSSSSSSSSSSSS......SSSS..FFFFF.......",
+  "FFFFFFFFMMMMMMMMMMMMMMMMMMMMMMMMFFFFF..RFFFMMMFF.FFFLMFFFSSSSSSSSSSSSSSSS....SSSSS.FF...........",
+  "FFFFFFFFMMMMMMMMMMMMMMMMFMMMMMMMMMFFF..RFFMFMMFF.FMLLMMMFSSSSSSSSSSSSSSSSS...SSSSS..............",
+  "FFFFFFFFMMMMMFMMMMMMMMFMMMMMMMMMMMFFF..R..FFMMFF.FMLLFMFFSSSSSSSSSSSSSSSS..SSSSSS......FF.......",
+  "FFFFFFFMMMMMMMMMMMMMMMMMMMMMMMMMMFFFFF..R.FFFFF..FFLLMMMFSSSSSSSSSSSSSSSS..SSSSSSFF...F...F..F..",
+  "FFFFFFFMMMMMMMMMMMMMMMMMMMMFMMMFFFFFFM..R.........FFMMFF.SSSSSSSSSSSSSSSS...SSSSS....FFFF...F...",
+  "FFFFFFFFMMMMMMMMMMMMMMMFFFMFMMMFFFMMFF.SSSSSS......FFFFSSSSSSSSSSSSSSSSSSSSSSSSSS.....FF........",
+  "FFFFFFFMMMMMMMMMMMMMFFFMFMMMFMMMFFFFSSSSSSSSSS.....FFMFSSSSSSSSSSSSSSSSSSSSSSSSSS.F.FF.FFF.SSSSS",
+  "FFFFFFFMMMFMMMMMMFFFMMFFFMMMFMMMFFFSSSSSSSSSSS.F..FFFFSSSSSSSSSSSSSSSSSSSSSSSSSSSS..FF..F..SSSSS",
+  "FFFMMFFFMMMMMMMFMFMFFMFFFMMMFFMFFFFSSSSSSSSSSSSFF.FFFMSSSSSSSSSSSSSSSSSSSSSSSSSSSS....F..SSSSSSS",
+  "FFFFMFFMFMMMMFFFFMMFMFFFFMFFF.FF..SSSSSSSSSSSSSSF.FFFFFSSSSSSSSSSSSSSSSSSSSSSSSSS......SSSSSSSSS",
+  "MMFFFFFFMMMMFFFFFMMMMFFFFFFFF......SSSSSSSSSFFFFFFF.FFFSSSSSSSSSSSSSSSSSSSSSSSSSSS....SSSSSSSSSS",
+  "FFFFFFFFFMMMFFFFMMMMFFFFFF.FF...F.SSSSSSSSSFFFFFF.FFFFFSSSSSSSSSSSSSSSSSSSSSSSSSS.....SSSSSSSSSS",
+  "FFFFFFFFFFMFFFFFFFMFFFFFFFFFF...FSSSSSSSSSSFMMFFFFFFFFFFSSSSSSSSSSSSSSSSSSSSSS........SSSSSSSSSS"
+ ],
+ "roadTiles": [
+  [
+   12,
+   55
+  ],
+  [
+   12,
+   56
+  ],
+  [
+   13,
+   54
+  ],
+  [
+   13,
+   57
+  ],
+  [
+   13,
+   58
+  ],
+  [
+   13,
+   59
+  ],
+  [
+   14,
+   53
+  ],
+  [
+   14,
+   54
+  ],
+  [
+   14,
+   55
+  ],
+  [
+   14,
+   56
+  ],
+  [
+   14,
+   60
+  ],
+  [
+   14,
+   61
+  ],
+  [
+   14,
+   62
+  ],
+  [
+   14,
+   63
+  ],
+  [
+   14,
+   64
+  ],
+  [
+   14,
+   65
+  ],
+  [
+   15,
+   51
+  ],
+  [
+   15,
+   52
+  ],
+  [
+   15,
+   53
+  ],
+  [
+   15,
+   66
+  ],
+  [
+   16,
+   50
+  ],
+  [
+   16,
+   53
+  ],
+  [
+   16,
+   67
+  ],
+  [
+   17,
+   49
+  ],
+  [
+   17,
+   53
+  ],
+  [
+   17,
+   68
+  ],
+  [
+   18,
+   47
+  ],
+  [
+   18,
+   48
+  ],
+  [
+   18,
+   52
+  ],
+  [
+   18,
+   69
+  ],
+  [
+   19,
+   46
+  ],
+  [
+   19,
+   52
+  ],
+  [
+   19,
+   69
+  ],
+  [
+   20,
+   45
+  ],
+  [
+   20,
+   46
+  ],
+  [
+   20,
+   52
+  ],
+  [
+   20,
+   69
+  ],
+  [
+   21,
+   43
+  ],
+  [
+   21,
+   44
+  ],
+  [
+   21,
+   47
+  ],
+  [
+   21,
+   48
+  ],
+  [
+   21,
+   51
+  ],
+  [
+   21,
+   70
+  ],
+  [
+   22,
+   42
+  ],
+  [
+   22,
+   48
+  ],
+  [
+   22,
+   49
+  ],
+  [
+   22,
+   50
+  ],
+  [
+   22,
+   51
+  ],
+  [
+   22,
+   70
+  ],
+  [
+   23,
+   19
+  ],
+  [
+   23,
+   20
+  ],
+  [
+   23,
+   21
+  ],
+  [
+   23,
+   40
+  ],
+  [
+   23,
+   41
+  ],
+  [
+   23,
+   52
+  ],
+  [
+   23,
+   71
+  ],
+  [
+   24,
+   19
+  ],
+  [
+   24,
+   22
+  ],
+  [
+   24,
+   23
+  ],
+  [
+   24,
+   24
+  ],
+  [
+   24,
+   25
+  ],
+  [
+   24,
+   26
+  ],
+  [
+   24,
+   27
+  ],
+  [
+   24,
+   28
+  ],
+  [
+   24,
+   29
+  ],
+  [
+   24,
+   30
+  ],
+  [
+   24,
+   31
+  ],
+  [
+   24,
+   38
+  ],
+  [
+   24,
+   39
+  ],
+  [
+   24,
+   52
+  ],
+  [
+   24,
+   72
+  ],
+  [
+   25,
+   19
+  ],
+  [
+   25,
+   32
+  ],
+  [
+   25,
+   36
+  ],
+  [
+   25,
+   37
+  ],
+  [
+   25,
+   52
+  ],
+  [
+   25,
+   73
+  ],
+  [
+   26,
+   19
+  ],
+  [
+   26,
+   33
+  ],
+  [
+   26,
+   34
+  ],
+  [
+   26,
+   35
+  ],
+  [
+   26,
+   53
+  ],
+  [
+   26,
+   74
+  ],
+  [
+   27,
+   19
+  ],
+  [
+   27,
+   53
+  ],
+  [
+   27,
+   75
+  ],
+  [
+   28,
+   19
+  ],
+  [
+   28,
+   53
+  ],
+  [
+   28,
+   76
+  ],
+  [
+   29,
+   19
+  ],
+  [
+   29,
+   53
+  ],
+  [
+   29,
+   77
+  ],
+  [
+   30,
+   18
+  ],
+  [
+   30,
+   54
+  ],
+  [
+   30,
+   78
+  ],
+  [
+   30,
+   79
+  ],
+  [
+   31,
+   17
+  ],
+  [
+   31,
+   55
+  ],
+  [
+   31,
+   80
+  ],
+  [
+   32,
+   17
+  ],
+  [
+   32,
+   56
+  ],
+  [
+   32,
+   81
+  ],
+  [
+   33,
+   17
+  ],
+  [
+   33,
+   56
+  ],
+  [
+   33,
+   81
+  ],
+  [
+   34,
+   17
+  ],
+  [
+   34,
+   56
+  ],
+  [
+   34,
+   81
+  ],
+  [
+   35,
+   17
+  ],
+  [
+   35,
+   56
+  ],
+  [
+   35,
+   82
+  ],
+  [
+   36,
+   18
+  ],
+  [
+   36,
+   56
+  ],
+  [
+   36,
+   83
+  ],
+  [
+   37,
+   18
+  ],
+  [
+   37,
+   55
+  ],
+  [
+   37,
+   84
+  ],
+  [
+   38,
+   17
+  ],
+  [
+   38,
+   54
+  ],
+  [
+   38,
+   85
+  ],
+  [
+   39,
+   16
+  ],
+  [
+   39,
+   54
+  ],
+  [
+   39,
+   85
+  ],
+  [
+   40,
+   17
+  ],
+  [
+   40,
+   54
+  ],
+  [
+   40,
+   85
+  ],
+  [
+   41,
+   17
+  ],
+  [
+   41,
+   54
+  ],
+  [
+   41,
+   85
+  ],
+  [
+   42,
+   18
+  ],
+  [
+   42,
+   32
+  ],
+  [
+   42,
+   54
+  ],
+  [
+   42,
+   86
+  ],
+  [
+   43,
+   19
+  ],
+  [
+   43,
+   31
+  ],
+  [
+   43,
+   33
+  ],
+  [
+   43,
+   34
+  ],
+  [
+   43,
+   54
+  ],
+  [
+   43,
+   87
+  ],
+  [
+   44,
+   20
+  ],
+  [
+   44,
+   30
+  ],
+  [
+   44,
+   35
+  ],
+  [
+   44,
+   36
+  ],
+  [
+   44,
+   55
+  ],
+  [
+   44,
+   87
+  ],
+  [
+   45,
+   21
+  ],
+  [
+   45,
+   25
+  ],
+  [
+   45,
+   26
+  ],
+  [
+   45,
+   29
+  ],
+  [
+   45,
+   30
+  ],
+  [
+   45,
+   37
+  ],
+  [
+   45,
+   55
+  ],
+  [
+   45,
+   87
+  ],
+  [
+   46,
+   22
+  ],
+  [
+   46,
+   23
+  ],
+  [
+   46,
+   24
+  ],
+  [
+   46,
+   27
+  ],
+  [
+   46,
+   28
+  ],
+  [
+   46,
+   38
+  ],
+  [
+   46,
+   54
+  ],
+  [
+   46,
+   87
+  ],
+  [
+   47,
+   38
+  ],
+  [
+   47,
+   54
+  ],
+  [
+   47,
+   88
+  ],
+  [
+   47,
+   89
+  ],
+  [
+   48,
+   39
+  ],
+  [
+   48,
+   53
+  ],
+  [
+   48,
+   90
+  ],
+  [
+   49,
+   40
+  ],
+  [
+   49,
+   41
+  ],
+  [
+   49,
+   42
+  ],
+  [
+   49,
+   43
+  ],
+  [
+   49,
+   44
+  ],
+  [
+   49,
+   52
+  ],
+  [
+   49,
+   91
+  ],
+  [
+   50,
+   45
+  ],
+  [
+   50,
+   46
+  ],
+  [
+   50,
+   51
+  ],
+  [
+   50,
+   53
+  ],
+  [
+   50,
+   92
+  ],
+  [
+   50,
+   93
+  ],
+  [
+   50,
+   94
+  ],
+  [
+   51,
+   47
+  ],
+  [
+   51,
+   48
+  ],
+  [
+   51,
+   49
+  ],
+  [
+   51,
+   50
+  ],
+  [
+   51,
+   54
+  ],
+  [
+   51,
+   95
+  ],
+  [
+   52,
+   55
+  ],
+  [
+   52,
+   95
+  ],
+  [
+   53,
+   56
+  ],
+  [
+   53,
+   57
+  ],
+  [
+   53,
+   96
+  ],
+  [
+   54,
+   57
+  ],
+  [
+   54,
+   58
+  ],
+  [
+   54,
+   97
+  ],
+  [
+   55,
+   58
+  ],
+  [
+   55,
+   59
+  ],
+  [
+   55,
+   60
+  ],
+  [
+   55,
+   98
+  ],
+  [
+   56,
+   59
+  ],
+  [
+   56,
+   61
+  ],
+  [
+   56,
+   99
+  ],
+  [
+   56,
+   100
+  ],
+  [
+   57,
+   60
+  ],
+  [
+   57,
+   62
+  ],
+  [
+   57,
+   64
+  ],
+  [
+   57,
+   101
+  ],
+  [
+   57,
+   102
+  ],
+  [
+   58,
+   61
+  ],
+  [
+   58,
+   63
+  ],
+  [
+   58,
+   64
+  ],
+  [
+   58,
+   101
+  ],
+  [
+   59,
+   62
+  ],
+  [
+   59,
+   64
+  ],
+  [
+   59,
+   99
+  ],
+  [
+   59,
+   100
+  ],
+  [
+   60,
+   63
+  ],
+  [
+   60,
+   65
+  ],
+  [
+   60,
+   66
+  ],
+  [
+   60,
+   98
+  ],
+  [
+   61,
+   64
+  ],
+  [
+   61,
+   66
+  ],
+  [
+   61,
+   67
+  ],
+  [
+   61,
+   97
+  ],
+  [
+   62,
+   65
+  ],
+  [
+   62,
+   66
+  ],
+  [
+   62,
+   68
+  ],
+  [
+   62,
+   93
+  ],
+  [
+   62,
+   94
+  ],
+  [
+   62,
+   95
+  ],
+  [
+   62,
+   96
+  ],
+  [
+   63,
+   66
+  ],
+  [
+   63,
+   67
+  ],
+  [
+   63,
+   69
+  ],
+  [
+   63,
+   91
+  ],
+  [
+   63,
+   92
+  ],
+  [
+   64,
+   67
+  ],
+  [
+   64,
+   70
+  ],
+  [
+   64,
+   71
+  ],
+  [
+   64,
+   90
+  ],
+  [
+   65,
+   68
+  ],
+  [
+   65,
+   72
+  ],
+  [
+   65,
+   89
+  ],
+  [
+   66,
+   68
+  ],
+  [
+   66,
+   73
+  ],
+  [
+   66,
+   75
+  ],
+  [
+   66,
+   76
+  ],
+  [
+   66,
+   77
+  ],
+  [
+   66,
+   78
+  ],
+  [
+   66,
+   79
+  ],
+  [
+   66,
+   80
+  ],
+  [
+   66,
+   81
+  ],
+  [
+   66,
+   82
+  ],
+  [
+   66,
+   83
+  ],
+  [
+   66,
+   84
+  ],
+  [
+   66,
+   85
+  ],
+  [
+   66,
+   86
+  ],
+  [
+   66,
+   87
+  ],
+  [
+   66,
+   88
+  ],
+  [
+   67,
+   74
+  ]
+ ],
+ "clans": [
+  {
+   "id": "clan_takeda",
+   "name": "武田家",
+   "color": "#B3261E",
+   "identificationSymbol": "武田菱",
+   "capitalCastleId": "castle_tsutsujigasaki"
+  },
+  {
+   "id": "clan_uesugi",
+   "name": "上杉家",
+   "color": "#2563EB",
+   "identificationSymbol": "竹に雀",
+   "capitalCastleId": "castle_kasugayama"
+  },
+  {
+   "id": "clan_hojo",
+   "name": "北条家",
+   "color": "#7C3AED",
+   "identificationSymbol": "三つ鱗",
+   "capitalCastleId": "castle_odawara"
+  },
+  {
+   "id": "clan_kokujin",
+   "name": "国人勢力",
+   "color": "#64748B",
+   "identificationSymbol": "丸印",
+   "capitalCastleId": "castle_katsurao"
+  }
+ ],
+ "castles": [
+  {
+   "id": "castle_kasugayama",
+   "name": "春日山城",
+   "region": "越後",
+   "lat": 37.1466889,
+   "lon": 138.2055528,
+   "tile": {
+    "x": 23,
+    "y": 19
+   },
+   "position": {
+    "x": 376,
+    "y": 312
+   },
+   "initialOwnerClanId": "clan_uesugi",
+   "castleStage": 1
+  },
+  {
+   "id": "castle_sakado",
+   "name": "坂戸城",
+   "region": "越後",
+   "lat": 37.0590694,
+   "lon": 138.8983917,
+   "tile": {
+    "x": 46,
+    "y": 22
+   },
+   "position": {
+    "x": 744,
+    "y": 360
+   },
+   "initialOwnerClanId": "clan_uesugi",
+   "castleStage": 1
+  },
+  {
+   "id": "castle_kaizu",
+   "name": "海津城",
+   "region": "北信濃",
+   "lat": 36.5661083,
+   "lon": 138.1960056,
+   "tile": {
+    "x": 21,
+    "y": 44
+   },
+   "position": {
+    "x": 344,
+    "y": 712
+   },
+   "initialOwnerClanId": "clan_takeda",
+   "castleStage": 1
+  },
+  {
+   "id": "castle_katsurao",
+   "name": "葛尾城",
+   "region": "北信濃",
+   "lat": 36.473972,
+   "lon": 138.173167,
+   "tile": {
+    "x": 22,
+    "y": 49
+   },
+   "position": {
+    "x": 360,
+    "y": 792
+   },
+   "initialOwnerClanId": "clan_kokujin",
+   "castleStage": 1
+  },
+  {
+   "id": "castle_fukashi",
+   "name": "深志城",
+   "region": "中信濃",
+   "lat": 36.2391,
+   "lon": 137.9691194,
+   "tile": {
+    "x": 13,
+    "y": 58
+   },
+   "position": {
+    "x": 216,
+    "y": 936
+   },
+   "initialOwnerClanId": "clan_takeda",
+   "castleStage": 1
+  },
+  {
+   "id": "castle_tsutsujigasaki",
+   "name": "躑躅ヶ崎館",
+   "region": "甲斐",
+   "lat": 35.686864,
+   "lon": 138.577464,
+   "tile": {
+    "x": 35,
+    "y": 82
+   },
+   "position": {
+    "x": 568,
+    "y": 1320
+   },
+   "initialOwnerClanId": "clan_takeda",
+   "castleStage": 1
+  },
+  {
+   "id": "castle_minowa",
+   "name": "箕輪城",
+   "region": "上野",
+   "lat": 36.40495,
+   "lon": 138.950958,
+   "tile": {
+    "x": 49,
+    "y": 52
+   },
+   "position": {
+    "x": 792,
+    "y": 840
+   },
+   "initialOwnerClanId": "clan_kokujin",
+   "castleStage": 1
+  },
+  {
+   "id": "castle_hachigata",
+   "name": "鉢形城",
+   "region": "武蔵",
+   "lat": 36.1092,
+   "lon": 139.196,
+   "tile": {
+    "x": 57,
+    "y": 64
+   },
+   "position": {
+    "x": 920,
+    "y": 1032
+   },
+   "initialOwnerClanId": "clan_hojo",
+   "castleStage": 1
+  },
+  {
+   "id": "castle_odawara",
+   "name": "小田原城",
+   "region": "相模",
+   "lat": 35.250833,
+   "lon": 139.153611,
+   "tile": {
+    "x": 57,
+    "y": 102
+   },
+   "position": {
+    "x": 920,
+    "y": 1640
+   },
+   "initialOwnerClanId": "clan_hojo",
+   "castleStage": 1
+  },
+  {
+   "id": "castle_matsuyama",
+   "name": "松山城",
+   "region": "武蔵",
+   "lat": 36.0375,
+   "lon": 139.42056,
+   "tile": {
+    "x": 66,
+    "y": 68
+   },
+   "position": {
+    "x": 1064,
+    "y": 1096
+   },
+   "initialOwnerClanId": "clan_hojo",
+   "castleStage": 1
+  }
+ ],
+ "routes": [
+  {
+   "id": "route_kasugayama_sakado",
+   "fromCastleId": "castle_kasugayama",
+   "toCastleId": "castle_sakado"
+  },
+  {
+   "id": "route_kasugayama_kaizu",
+   "fromCastleId": "castle_kasugayama",
+   "toCastleId": "castle_kaizu"
+  },
+  {
+   "id": "route_sakado_minowa",
+   "fromCastleId": "castle_sakado",
+   "toCastleId": "castle_minowa"
+  },
+  {
+   "id": "route_kaizu_katsurao",
+   "fromCastleId": "castle_kaizu",
+   "toCastleId": "castle_katsurao"
+  },
+  {
+   "id": "route_kaizu_fukashi",
+   "fromCastleId": "castle_kaizu",
+   "toCastleId": "castle_fukashi"
+  },
+  {
+   "id": "route_katsurao_fukashi",
+   "fromCastleId": "castle_katsurao",
+   "toCastleId": "castle_fukashi"
+  },
+  {
+   "id": "route_fukashi_tsutsujigasaki",
+   "fromCastleId": "castle_fukashi",
+   "toCastleId": "castle_tsutsujigasaki"
+  },
+  {
+   "id": "route_tsutsujigasaki_odawara",
+   "fromCastleId": "castle_tsutsujigasaki",
+   "toCastleId": "castle_odawara"
+  },
+  {
+   "id": "route_kaizu_minowa",
+   "fromCastleId": "castle_kaizu",
+   "toCastleId": "castle_minowa"
+  },
+  {
+   "id": "route_minowa_hachigata",
+   "fromCastleId": "castle_minowa",
+   "toCastleId": "castle_hachigata"
+  },
+  {
+   "id": "route_minowa_matsuyama",
+   "fromCastleId": "castle_minowa",
+   "toCastleId": "castle_matsuyama"
+  },
+  {
+   "id": "route_hachigata_matsuyama",
+   "fromCastleId": "castle_hachigata",
+   "toCastleId": "castle_matsuyama"
+  },
+  {
+   "id": "route_hachigata_odawara",
+   "fromCastleId": "castle_hachigata",
+   "toCastleId": "castle_odawara"
+  }
+ ],
+ "sources": [
+  {
+   "kind": "coastline",
+   "ref": "Natural Earth 10m land (public domain) via github.com/nvkelso/natural-earth-vector geojson/ne_10m_land.geojson",
+   "license": "public domain"
+  },
+  {
+   "kind": "river-tone",
+   "ref": "Natural Earth 10m rivers lake centerlines (Tone)",
+   "license": "public domain"
+  },
+  {
+   "kind": "castle-coords",
+   "ref": "data/castles-real-coords.md（出典付き）"
+  },
+  {
+   "kind": "assets",
+   "ref": "AK original colors/icons. 参考作品の素材・画像は不使用。視認性の参考のみ。"
+  },
+  {
+   "kind": "elevation",
+   "ref": "国土地理院 地理院タイル 標高タイル（基盤地図情報数値標高モデル DEM10B PNG, z=10） https://maps.gsi.go.jp/development/ichiran.html をAKが編集・加工して山地/森林/平地タイルに分類（2026-12-23取得）",
+   "license": "出典の記載のみで利用可能（地理院タイル一覧 区分2）"
+  },
+  {
+   "kind": "rivers-lakes",
+   "ref": "河川・湖はv1の概略ポリライン（利根川のみNatural Earth実データ）。要精査"
+  }
+ ]
+}
