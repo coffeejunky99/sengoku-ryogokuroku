@@ -1,12 +1,14 @@
 import { expect, test } from '@playwright/test';
 
 // AK map standalone demo (12/27 playtest fallback). CJ integration may replace this.
-test('map demo boots and renders a canvas at smartphone viewport', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+// Landscape-first on every device (user instruction 2026-12-23).
+test('map demo boots landscape, zoom buttons work, close castles tap correctly', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
   await page.goto('/map-demo.html');
   await expect(page.locator('canvas')).toHaveCount(1);
   await expect(page.locator('canvas')).toBeVisible();
   await expect(page.locator('#panel')).toContainText('マップ試遊デモ');
+  await expect(page.locator('#rotate-hint')).toBeHidden();
   await page.waitForFunction(
     () => (window as unknown as { __mapDemoReady?: boolean }).__mapDemoReady === true,
   );
@@ -17,4 +19,35 @@ test('map demo boots and renders a canvas at smartphone viewport', async ({ page
   expect(await zoom()).toBeGreaterThan(initial);
   await page.locator('#zoom-reset').click();
   expect(await zoom()).toBeCloseTo(initial, 5);
+
+  // Regression (CJ reproduction 2026-12-23): at wide zoom the >=48px hit
+  // squares of Kaizu/Katsurao overlap; tapping Kaizu centre must select
+  // Kaizu, not Katsurao, and vice versa.
+  const tapCastle = async (id: string) => {
+    const pos = await page.evaluate(
+      (castleId) =>
+        (window as unknown as {
+          __mapDemoCastleClientPos?: (i: string) => { x: number; y: number } | undefined;
+        }).__mapDemoCastleClientPos?.(castleId),
+      id,
+    );
+    expect(pos).toBeDefined();
+    if (pos) await page.mouse.click(pos.x, pos.y);
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => (window as unknown as { __mapDemoSelected?: string }).__mapDemoSelected,
+        ),
+      )
+      .toBe(id);
+  };
+  await tapCastle('castle_kaizu');
+  await expect(page.locator('#panel')).toContainText('海津城');
+  await tapCastle('castle_katsurao');
+  await expect(page.locator('#panel')).toContainText('葛尾城');
+
+  // Portrait: rotate guidance appears, selection survives rotation.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('#rotate-hint')).toBeVisible();
+  await expect(page.locator('#panel')).toContainText('葛尾城');
 });

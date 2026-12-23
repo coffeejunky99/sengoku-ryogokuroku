@@ -1,12 +1,13 @@
 import Phaser from "phaser";
 
-import { ROAD_COLOR, TERRAIN_COLORS, computeTerritoryPrototype, computePostTownDecor, computeTownDecor, lodForZoom, territoryStyleForLod, type CastleStage, type ClanView, type LodLevel, type TerrainCode, type TerritoryTile, type TileMapData } from "./tile-map";
+import { ROAD_COLOR, TERRAIN_COLORS, castleLabelSide, computeTerritoryPrototype, computePostTownDecor, computeTownDecor, lodForZoom, pickCastleAt, territoryStyleForLod, type CastleStage, type ClanView, type LodLevel, type TerrainCode, type TerritoryTile, type TileMapData } from "./tile-map";
 export { lodForZoom, territoryStyleForLod, type LodLevel };
 
 /** Rendering only. No game state/rules. Castle tap emits via callback; drag/pinch handled by caller camera.
  *  Tap-vs-drag guard: pointerup only selects if moved < TAP_SLOP_PX (mobile mis-tap prevention).
  *  LOD by camera zoom (call setZoom on camera change):
- *    wide  (<0.45): flat terrain, road band, flag+kamon, capital labels only, no castle image
+ *    wide  (<0.45): flat terrain, road band, flag+kamon, all castle labels (counter-scaled,
+ *                  close neighbours split above/below), no castle image
  *    mid   (0.45-0.9): terrain decor, castle image small, all labels
  *    close (>0.9): full decor, castle image large (stage), label + clan name, bridge marks on river roads,
  *                  castle-town houses around each castle (count follows stage; visual only)
@@ -45,6 +46,9 @@ export class TileMapRenderer {
   private clans = new Map<string, ClanView>();
   private owners = new Map<string, string>();
   private zoom = 1;
+  /** Pointer id whose tap was already resolved, so overlapping hit squares
+   *  delivering pointerup twice cannot select twice. Reset on pointerdown. */
+  private handledPointerId: number | undefined;
   constructor(private scene: Phaser.Scene, private onCastle: (id: string) => void) {}
 
   draw(data: TileMapData, opts: DrawOptions = {}): void {
@@ -110,10 +114,15 @@ export class TileMapRenderer {
       const marker = this.scene.add.container(0, 0);
       const image = this.scene.add.image(0, 0, `castle_stage_${String(c.castleStage)}`);
       const flag = this.scene.add.graphics();
-      const label = this.scene.add.text(0, 34, c.name, { fontSize: "22px", color: "#ffffff",
-        backgroundColor: "rgba(0,0,0,0.78)", padding: { x: 5, y: 2 } }).setOrigin(0.5, 0);
-      const clanLabel = this.scene.add.text(0, 62, "", { fontSize: "16px", color: "#ffffff",
-        backgroundColor: "rgba(0,0,0,0.55)", padding: { x: 4, y: 1 } }).setOrigin(0.5, 0);
+      // Close neighbours split labels above/below so names stay readable wide.
+      const side = castleLabelSide(data.castles, c.id);
+      const label = this.scene.add.text(0, side === "above" ? -34 : 34, c.name,
+        { fontSize: "22px", color: "#ffffff", fontStyle: capitals.has(c.id) ? "bold" : "normal",
+          backgroundColor: "rgba(0,0,0,0.78)", padding: { x: 5, y: 2 } })
+        .setOrigin(0.5, side === "above" ? 1 : 0);
+      const clanLabel = this.scene.add.text(0, side === "above" ? -62 : 62, "", { fontSize: "16px", color: "#ffffff",
+        backgroundColor: "rgba(0,0,0,0.55)", padding: { x: 4, y: 1 } })
+        .setOrigin(0.5, side === "above" ? 1 : 0);
       marker.add([image, flag, label, clanLabel]);
       cont.add(marker);
       root.add(cont);
@@ -121,10 +130,22 @@ export class TileMapRenderer {
         isCapital: capitals.has(c.id) };
       this.nodes.push(node);
       this.paintFlag(node);
-      let downX = 0, downY = 0;
-      cont.on("pointerdown", (p: Phaser.Input.Pointer) => { downX = p.x; downY = p.y; });
+      let downX = 0, downY = 0, downPointerId: number | undefined;
+      cont.on("pointerdown", (p: Phaser.Input.Pointer) => {
+        downX = p.x; downY = p.y; downPointerId = p.id;
+        if (this.handledPointerId !== p.id) this.handledPointerId = undefined;
+      });
       cont.on("pointerup", (p: Phaser.Input.Pointer) => {
-        if (Math.hypot(p.x - downX, p.y - downY) <= TAP_SLOP_PX) this.onCastle(c.id);
+        // Same pointer, small movement (not a drag/pinch), not already
+        // resolved via an overlapping neighbour's hit square.
+        if (p.id !== downPointerId || this.handledPointerId === p.id) return;
+        if (Math.hypot(p.x - downX, p.y - downY) > TAP_SLOP_PX) return;
+        this.handledPointerId = p.id;
+        // Nearest castle to the tap wins, not whichever container got the
+        // event (wide-zoom hit squares overlap: Kaizu vs Katsurao).
+        const world = this.scene.cameras.main.getWorldPoint(p.x, p.y);
+        const picked = pickCastleAt(data.castles, world.x, world.y, hitSizeForZoom(this.zoom) / 2);
+        if (picked) this.onCastle(picked);
       });
     }
     this.applyLod();
@@ -184,7 +205,12 @@ export class TileMapRenderer {
     for (const n of this.nodes) {
       n.marker.setScale(markerScale);
       n.image.setVisible(lod !== "wide").setDisplaySize(lod === "close" ? 72 : 48, lod === "close" ? 72 : 48);
-      n.label.setVisible(lod !== "wide" || n.isCapital);
+      // All castle names stay visible wide (12/27 acceptance: grasp all 10
+      // castles + names on one screen); counter-scale so the on-screen font
+      // stays ~13px instead of shrinking with the camera.
+      n.label.setVisible(true);
+      n.label.setScale(lod === "wide"
+        ? Phaser.Math.Clamp(13 / (22 * markerScale * Math.max(this.zoom, 0.05)), 1, 2.5) : 1);
       n.clanLabel.setVisible(lod === "close");
       n.clanLabel.setText(this.clans.get(this.owners.get(n.id) ?? "")?.name ?? "");
       n.container.setSize(hit, hit);

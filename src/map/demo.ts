@@ -2,11 +2,11 @@
 // CJ integration replaces this entry. Map display only — no game rules/state.
 import Phaser from "phaser";
 
-import stage1 from "./assets/castle_stage_1.svg?url";
-import stage2 from "./assets/castle_stage_2.svg?url";
-import stage3 from "./assets/castle_stage_3.svg?url";
-import stage4 from "./assets/castle_stage_4.svg?url";
-import stage5 from "./assets/castle_stage_5.svg?url";
+import stage1 from "./assets/castle_stage_1.svg?url&no-inline";
+import stage2 from "./assets/castle_stage_2.svg?url&no-inline";
+import stage3 from "./assets/castle_stage_3.svg?url&no-inline";
+import stage4 from "./assets/castle_stage_4.svg?url&no-inline";
+import stage5 from "./assets/castle_stage_5.svg?url&no-inline";
 import mapJson from "./data/tile-map.v3.json";
 import { validateTileMap, type TileMapData } from "./tile-map";
 import { TileMapRenderer } from "./TileMapRenderer";
@@ -21,7 +21,7 @@ window.addEventListener("error", (e) => {
   show(`<b>起動エラー</b><br>${e.message}<br>再読み込みしても直らない場合は、この文面をそのまま報告してください。`);
 });
 if (errors.length) show(`<b>マップデータ検証エラー</b><br>${errors.join("<br>")}`);
-else show("<b>戦国領国録 マップ試遊デモ</b><br>ドラッグで移動、ホイール／ピンチ／右上ボタンで拡大縮小、城をタップで情報表示。");
+else show("<b>戦国領国録 マップ試遊デモ</b>（横画面基本）<br>ドラッグで移動、ホイール／ピンチ／右上ボタンで拡大縮小、城をタップで情報表示。");
 
 class MapDemoScene extends Phaser.Scene {
   private mapRenderer: TileMapRenderer | undefined;
@@ -34,24 +34,43 @@ class MapDemoScene extends Phaser.Scene {
     const cam = this.cameras.main;
     cam.setBounds(0, 0, data.logicalWidth, data.logicalHeight);
     cam.setBackgroundColor("#1d4e6b");
-    const fit = Math.min(this.scale.width / data.logicalWidth, this.scale.height / data.logicalHeight);
-    cam.setZoom(fit);
-    cam.centerOn(data.logicalWidth / 2, data.logicalHeight / 2);
+    // Landscape-first (user instruction 2026-12-23): fit the whole map and
+    // centre it. Re-fit on resize/rotation until the player zooms/drags, so
+    // the initial view is never stuck in a corner at a stale canvas size.
+    let interacted = false;
+    const fitZoom = () => Math.min(this.scale.width / data.logicalWidth, this.scale.height / data.logicalHeight);
+    const fitAndCentre = () => {
+      cam.setZoom(fitZoom());
+      cam.centerOn(data.logicalWidth / 2, data.logicalHeight / 2);
+      this.mapRenderer?.setZoom(cam.zoom);
+      (window as unknown as { __mapDemoZoom?: number }).__mapDemoZoom = cam.zoom;
+    };
 
     this.mapRenderer = new TileMapRenderer(this, (id) => {
       const c = data.castles.find((x) => x.id === id);
       if (!c) return;
+      (window as unknown as { __mapDemoSelected?: string }).__mapDemoSelected = id;
       const clan = data.clans.find((x) => x.id === c.initialOwnerClanId);
       show(`<b>${c.name}</b>（${c.region}）<br>勢力：${clan?.name ?? c.initialOwnerClanId}／城段階：${String(c.castleStage)}` +
         (c.lat && c.lon ? `<br>史実所在地：${c.lat.toFixed(4)}, ${c.lon.toFixed(4)}` : ""));
     });
-    this.mapRenderer.draw(data, { zoom: fit, territory: "prototype" });
-    const w = window as unknown as { __mapDemoReady?: boolean; __mapDemoZoom?: number };
+    this.mapRenderer.draw(data, { zoom: fitZoom(), territory: "prototype" });
+    fitAndCentre();
+    const w = window as unknown as {
+      __mapDemoReady?: boolean; __mapDemoZoom?: number; __mapDemoSelected?: string;
+      __mapDemoCastleClientPos?: (id: string) => { x: number; y: number } | undefined;
+    };
     w.__mapDemoReady = true;
-    w.__mapDemoZoom = cam.zoom;
+    // Test hook (e2e): client coords of a castle centre for real tap checks.
+    w.__mapDemoCastleClientPos = (id) => {
+      const c = data.castles.find((x) => x.id === id);
+      if (!c) return undefined;
+      return { x: (c.position.x - cam.worldView.x) * cam.zoom, y: (c.position.y - cam.worldView.y) * cam.zoom };
+    };
 
     const applyZoom = (z: number, anchor?: Phaser.Input.Pointer) => {
-      const clamped = Phaser.Math.Clamp(z, fit * 0.8, 3);
+      interacted = true;
+      const clamped = Phaser.Math.Clamp(z, fitZoom() * 0.8, 3);
       if (anchor) {
         const before = cam.getWorldPoint(anchor.x, anchor.y);
         cam.setZoom(clamped);
@@ -67,10 +86,7 @@ class MapDemoScene extends Phaser.Scene {
       document.getElementById(id)?.addEventListener("click", fn);
     bindZoom("zoom-in", () => { applyZoom(cam.zoom * 1.4); });
     bindZoom("zoom-out", () => { applyZoom(cam.zoom / 1.4); });
-    bindZoom("zoom-reset", () => {
-      applyZoom(fit);
-      cam.centerOn(data.logicalWidth / 2, data.logicalHeight / 2);
-    });
+    bindZoom("zoom-reset", () => { interacted = false; fitAndCentre(); });
 
     let dragging: Phaser.Input.Pointer | undefined;
     let pinchDist = 0;
@@ -87,13 +103,14 @@ class MapDemoScene extends Phaser.Scene {
         return;
       }
       if (dragging === p && p.isDown) {
+        interacted = true;
         cam.scrollX -= (p.x - p.prevPosition.x) / cam.zoom;
         cam.scrollY -= (p.y - p.prevPosition.y) / cam.zoom;
       }
     });
     this.input.on("wheel", (p: Phaser.Input.Pointer, _o: unknown, _dx: number, dy: number) =>
       { applyZoom(cam.zoom * (dy > 0 ? 0.9 : 1.1), p); });
-    this.scale.on("resize", () => { this.mapRenderer?.setZoom(cam.zoom); });
+    this.scale.on("resize", () => { if (!interacted) fitAndCentre(); else this.mapRenderer?.setZoom(cam.zoom); });
   }
 }
 

@@ -17,6 +17,18 @@
       #zoom-controls button { width: 48px; height: 48px; border: 0; border-radius: 12px;
         background: rgba(0,0,0,.78); color: #fff; font-size: 20px; cursor: pointer; }
       #zoom-controls button:active { background: rgba(60,60,60,.9); }
+      /* Landscape-first on every device (user instruction 2026-12-23).
+         Portrait shows rotate guidance but stays usable; selection and
+         camera state survive rotation (no reload). */
+      #rotate-hint { display: none; }
+      @media (orientation: portrait) {
+        #rotate-hint {
+          display: block; position: fixed; left: 12px; right: 76px;
+          top: calc(12px + env(safe-area-inset-top)); pointer-events: none;
+          background: rgba(0,0,0,.78); color: #fff; border-radius: 12px;
+          padding: 10px 14px; font-size: 14px; line-height: 1.5;
+        }
+      }
     </style>
   </head>
   <body>
@@ -26,6 +38,7 @@
       <button id="zoom-out" type="button" aria-label="縮小">－</button>
       <button id="zoom-reset" type="button" aria-label="全体表示" style="font-size:13px">全体</button>
     </div>
+    <div id="rotate-hint">横画面での操作が基本です。端末を横向きにしてください（縦画面でも操作はできます）。</div>
     <div id="panel">読み込み中…</div>
     <script type="module" src="/src/map/demo.ts"></script>
   </body>

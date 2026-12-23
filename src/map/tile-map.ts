@@ -338,3 +338,38 @@ export function computePostTownDecor(d: TileMapData, spacing = POST_TOWN_SPACING
       out.push({ x: c.x, y: c.y, variant: (((c.x * 31 + c.y * 17) % 3) + 3) % 3 as 0 | 1 | 2 });
   return out.sort((a, b) => a.y - b.y || a.x - b.x);
 }
+
+/** Nearest-castle tap resolution. At wide zoom the >=48px hit squares of close
+ *  castles overlap (Kaizu/Katsurao are 82 logical px apart), so "the container
+ *  that got pointerup" is not the castle the player tapped. Pick the castle
+ *  whose logical position is nearest the tap world point among those whose
+ *  square hit area (half-extent `halfExtent`) contains it; ties break by
+ *  castle id so the result is deterministic. Returns undefined outside all. */
+export function pickCastleAt(
+  castles: readonly CastleView[], worldX: number, worldY: number, halfExtent: number,
+): string | undefined {
+  let best: { id: string; dist: number } | undefined;
+  for (const c of castles) {
+    const dx = worldX - c.position.x, dy = worldY - c.position.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) > halfExtent) continue;
+    const dist = Math.hypot(dx, dy);
+    if (!best || dist < best.dist || (dist === best.dist && c.id < best.id)) best = { id: c.id, dist };
+  }
+  return best?.id;
+}
+
+/** Label side that keeps close neighbours' name labels apart at wide zoom:
+ *  if the nearest other castle is within 220 logical px, put this label on
+ *  the opposite vertical side from it; otherwise below the marker. */
+export function castleLabelSide(castles: readonly CastleView[], castleId: string): "above" | "below" {
+  const self = castles.find(c => c.id === castleId);
+  if (!self) return "below";
+  let nearest: CastleView | undefined, nearestDist = Infinity;
+  for (const c of castles) {
+    if (c.id === castleId) continue;
+    const dist = Math.hypot(c.position.x - self.position.x, c.position.y - self.position.y);
+    if (dist < nearestDist) { nearestDist = dist; nearest = c; }
+  }
+  if (nearest && nearestDist < 220 && nearest.position.y > self.position.y) return "above";
+  return "below";
+}

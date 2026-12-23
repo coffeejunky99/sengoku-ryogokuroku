@@ -8,7 +8,7 @@ AK（マップ開発責任者）の独立モジュール。ゲームルール・
 - `data/tile-map.v3.json` — 実地形タイル（96×116、10城・4勢力・13街道）。城は史実所在地の緯度経度から配置
 - `data/japan-overview.v9.json` / `data/routes-historical.v8.json` — 最広域オーバービュー／街道史実注記
 - `assets/castle_stage_1..5.svg` — 独自素材
-- `demo.ts` + ルート `map-demo.html` — 単体試遊デモ（ドラッグ移動、ホイール/ピンチ拡大縮小、城タップ情報）
+- `demo.ts` + ルート `map-demo.html` — 単体試遊デモ（横画面基本・縦画面は回転案内、ドラッグ移動、ホイール/ピンチ/ボタン拡大縮小、城タップ情報。城SVGは `?url&no-inline` 必須：インライン化されるとPhaserのatobで起動不能になる）
 
 ## 出典
 - 海岸線・利根川：Natural Earth 10m（パブリックドメイン）
@@ -21,6 +21,6 @@ AK（マップ開発責任者）の独立モジュール。ゲームルール・
 3. ゲーム本体は `/`（CJ統合ビルド）
 
 ## 未確認・CJ判断事項
-- Phaser実描画の目視・実機タッチ/ピンチ（AK環境のヘッドレスChromeは起動不可のため未実施。`e2e/specs/map-demo.spec.ts` を用意）
+- Phaser実描画の目視・実機タッチ/ピンチ（AK環境では未実施。CJ独立レビューでChromium実描画確認済み、再現不具合2件はAK修正済み。回帰は `e2e/specs/map-demo.spec.ts`）
 - v1実座標の採用可否、国人勢力の家紋、領地の正式仕様、城stage割当、全国拡張の要否
 - mainマージ・公開・デプロイはCJ検証まで行わない
