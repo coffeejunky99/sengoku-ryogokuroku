@@ -121,7 +121,10 @@ class MapDemoScene extends Phaser.Scene {
     let dragging: Phaser.Input.Pointer | undefined;
     let pinchDist = 0;
     this.input.addPointer(1);
-    this.input.on("pointerdown", (p: Phaser.Input.Pointer) => { dragging = p; });
+    // Window-level Phaser input also hears HTML overlay controls; only
+    // canvas gestures drag/zoom the map (legend scroll stays legend scroll).
+    const onCanvas = (p: Phaser.Input.Pointer) => p.event.target === this.game.canvas;
+    this.input.on("pointerdown", (p: Phaser.Input.Pointer) => { if (onCanvas(p)) dragging = p; });
     this.input.on("pointerup", () => { dragging = undefined; pinchDist = 0; });
     this.input.on("pointermove", (p: Phaser.Input.Pointer) => {
       const pointers = [this.input.pointer1, this.input.pointer2].filter((q) => q.isDown);
@@ -139,7 +142,7 @@ class MapDemoScene extends Phaser.Scene {
       }
     });
     this.input.on("wheel", (p: Phaser.Input.Pointer, _o: unknown, _dx: number, dy: number) =>
-      { applyZoom(cam.zoom * (dy > 0 ? 0.9 : 1.1), p); });
+      { if (onCanvas(p)) applyZoom(cam.zoom * (dy > 0 ? 0.9 : 1.1), p); });
     this.scale.on("resize", () => { if (!interacted) fitAndCentre(); else this.mapRenderer?.setZoom(cam.zoom); });
   }
 }

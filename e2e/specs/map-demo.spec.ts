@@ -24,6 +24,10 @@ test('map demo boots landscape, zoom buttons work, close castles tap correctly',
   // squares of Kaizu/Katsurao overlap; tapping Kaizu centre must select
   // Kaizu, not Katsurao, and vice versa.
   const tapCastle = async (id: string) => {
+    // Let camera/layout settle after resize/reset before reading coords.
+    await page.evaluate(
+      () => new Promise<void>((r) => { requestAnimationFrame(() => { requestAnimationFrame(() => { r(); }); }); }),
+    );
     const pos = await page.evaluate(
       (castleId) =>
         (window as unknown as {
@@ -70,4 +74,33 @@ test('map demo boots landscape, zoom buttons work, close castles tap correctly',
   await page.locator('#legend-toggle').click();
   await expect(page.locator('#legend')).toBeHidden();
   await expect(page.locator('#rotate-hint')).toBeVisible();
+
+  // Regression (CJ repro 2026-12-24 07:15): Kaizu -> Katsurao -> Kaizu,
+  // rotate 390x844 -> 320x568 -> 568x320, then open the legend. The HTML
+  // legend click must not leak into castle selection (was: Kasugayama),
+  // and the legend must not overlap the bottom castle panel at 568x320.
+  await page.setViewportSize({ width: 844, height: 390 });
+  await tapCastle('castle_kaizu');
+  await tapCastle('castle_katsurao');
+  await tapCastle('castle_kaizu');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.locator('#legend-toggle').click();
+  await expect(page.locator('#legend')).toBeVisible();
+  await expect(page.locator('#panel')).toContainText('海津城');
+  const legendBox2 = await page.locator('#legend').boundingBox();
+  const panelBox = await page.locator('#panel').boundingBox();
+  expect(legendBox2).not.toBeNull();
+  expect(panelBox).not.toBeNull();
+  if (legendBox2 && panelBox) {
+    expect(legendBox2.y + legendBox2.height).toBeLessThanOrEqual(panelBox.y);
+  }
+  await page.locator('#legend-toggle').click();
+  await expect(page.locator('#legend')).toBeHidden();
+  // Zoom buttons are HTML too: using them must not change selection.
+  await page.locator('#zoom-in').click();
+  await page.locator('#zoom-out').click();
+  await page.locator('#zoom-reset').click();
+  await expect(page.locator('#panel')).toContainText('海津城');
 });

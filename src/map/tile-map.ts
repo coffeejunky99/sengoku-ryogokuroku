@@ -402,6 +402,28 @@ export class TapGuard {
   }
 }
 
+/** Canvas-only tap capture. Phaser listens at window level, so pointer
+ *  events on HTML overlay controls (legend toggle, zoom buttons) are also
+ *  delivered to castle hit squares underneath them. CJ reproduced
+ *  2026-12-24 07:15: after rotation, opening the legend changed the
+ *  selection Kaizu -> Kasugayama because the HTML click's pointerup
+ *  resolved as a castle tap. A tap counts only when BOTH down and up
+ *  landed on the canvas; the caller clears the capture on every release
+ *  so a stale down can never pair with a later HTML pointerup. */
+export interface TapDown { pointerId: number; x: number; y: number }
+export function captureTapDown(
+  pointerId: number, x: number, y: number, onCanvas: boolean,
+): TapDown | undefined {
+  return onCanvas ? { pointerId, x, y } : undefined;
+}
+export function releaseTap(
+  down: TapDown | undefined, pointerId: number, x: number, y: number,
+  onCanvas: boolean, slopPx: number,
+): boolean {
+  if (!down || !onCanvas || down.pointerId !== pointerId) return false;
+  return Math.hypot(x - down.x, y - down.y) <= slopPx;
+}
+
 /** Legend entries for the standalone demo / CJ integration. Colours come from
  *  TERRAIN_COLORS / ROAD_COLOR / clan DTO so the legend can never drift from
  *  what the renderer actually draws. River and lake share one swatch (same

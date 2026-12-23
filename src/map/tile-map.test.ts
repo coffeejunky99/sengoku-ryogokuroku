@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import mapJson from "./data/tile-map.v3.json";
-import { ROAD_COLOR, SELECTION_RING_RADIUS, TERRAIN_COLORS, castleLabelSide, clanLegendEntries, pickCastleAt, selectionRingScale, TapGuard, terrainLegendEntries, validateTileMap, type TileMapData } from "./tile-map";
+import { ROAD_COLOR, SELECTION_RING_RADIUS, TERRAIN_COLORS, castleLabelSide, clanLegendEntries, captureTapDown, pickCastleAt, releaseTap, selectionRingScale, TapGuard, terrainLegendEntries, validateTileMap, type TileMapData } from "./tile-map";
 
 describe("AK tile map data (v3, real terrain)", () => {
   const data = mapJson as unknown as TileMapData;
@@ -87,6 +87,27 @@ describe("TapGuard (consecutive castle taps, CJ reproduction 2026-12-23)", () =>
     g.onPointerDown();
     expect(g.tryResolve(7)).toBe(true);
     expect(g.tryResolve(7)).toBe(false);
+  });
+});
+
+describe("canvas-only tap capture (CJ reproduction 2026-12-24 07:15)", () => {
+  // Opening the legend (HTML button above the canvas) after rotation
+  // re-selected Kasugayama: the HTML click reached the castle hit square.
+  it("HTML overlay down/up never resolves as a castle tap", () => {
+    expect(captureTapDown(1, 44, 36, false)).toBeUndefined();
+    expect(releaseTap(undefined, 1, 44, 36, false, 12)).toBe(false);
+    // Down on the button, up over the canvas: still not a tap.
+    expect(releaseTap(captureTapDown(1, 44, 36, false), 1, 44, 36, true, 12)).toBe(false);
+  });
+  it("canvas down released over an HTML control does not select", () => {
+    const down = captureTapDown(1, 100, 100, true);
+    expect(releaseTap(down, 1, 100, 100, false, 12)).toBe(false);
+  });
+  it("canvas tap within slop resolves; drag and other pointer do not", () => {
+    const down = captureTapDown(1, 100, 100, true);
+    expect(releaseTap(down, 1, 105, 103, true, 12)).toBe(true);
+    expect(releaseTap(down, 1, 140, 100, true, 12)).toBe(false);
+    expect(releaseTap(down, 2, 100, 100, true, 12)).toBe(false);
   });
 });
 

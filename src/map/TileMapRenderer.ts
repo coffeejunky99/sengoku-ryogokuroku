@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 
-import { ROAD_COLOR, TERRAIN_COLORS, castleLabelSide, computeTerritoryPrototype, computePostTownDecor, computeTownDecor, lodForZoom, pickCastleAt, selectionRingScale, SELECTION_RING_RADIUS, TapGuard, territoryStyleForLod, type CastleStage, type ClanView, type LodLevel, type TerrainCode, type TerritoryTile, type TileMapData } from "./tile-map";
+import { ROAD_COLOR, TERRAIN_COLORS, castleLabelSide, computeTerritoryPrototype, computePostTownDecor, computeTownDecor, lodForZoom, captureTapDown, pickCastleAt, releaseTap, selectionRingScale, SELECTION_RING_RADIUS, TapGuard, territoryStyleForLod, type CastleStage, type ClanView, type LodLevel, type TerrainCode, type TerritoryTile, type TileMapData } from "./tile-map";
 export { lodForZoom, territoryStyleForLod, type LodLevel };
 
 /** Rendering only. No game state/rules. Castle tap emits via callback; drag/pinch handled by caller camera.
@@ -136,16 +136,21 @@ export class TileMapRenderer {
         isCapital: capitals.has(c.id) };
       this.nodes.push(node);
       this.paintFlag(node);
-      let downX = 0, downY = 0, downPointerId: number | undefined;
+      let down: ReturnType<typeof captureTapDown>;
+      // Phaser hears window-level pointer events, including clicks on HTML
+      // overlay controls above the canvas; only canvas down+up is a tap
+      // (CJ repro 2026-12-24: legend click re-selected Kasugayama).
+      const onCanvas = (p: Phaser.Input.Pointer) => p.event.target === this.scene.game.canvas;
       cont.on("pointerdown", (p: Phaser.Input.Pointer) => {
-        downX = p.x; downY = p.y; downPointerId = p.id;
-        this.tapGuard.onPointerDown();
+        down = captureTapDown(p.id, p.x, p.y, onCanvas(p));
+        if (down) this.tapGuard.onPointerDown();
       });
       cont.on("pointerup", (p: Phaser.Input.Pointer) => {
+        const captured = down;
+        down = undefined; // clear on every release: no stale pairing
         // Same pointer, small movement (not a drag/pinch), not already
         // resolved via an overlapping neighbour's hit square.
-        if (p.id !== downPointerId) return;
-        if (Math.hypot(p.x - downX, p.y - downY) > TAP_SLOP_PX) return;
+        if (!releaseTap(captured, p.id, p.x, p.y, onCanvas(p), TAP_SLOP_PX)) return;
         if (!this.tapGuard.tryResolve(p.id)) return;
         // Nearest castle to the tap wins, not whichever container got the
         // event (wide-zoom hit squares overlap: Kaizu vs Katsurao).
