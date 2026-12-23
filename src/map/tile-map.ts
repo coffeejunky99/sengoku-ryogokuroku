@@ -373,3 +373,31 @@ export function castleLabelSide(castles: readonly CastleView[], castleId: string
   if (nearest && nearestDist < 220 && nearest.position.y > self.position.y) return "above";
   return "below";
 }
+
+/** Selection ring: drawn at SELECTION_RING_RADIUS logical px inside the
+ *  (possibly counter-scaled) castle marker. Scale it so the on-screen ring
+ *  stays ~34px radius at any zoom/markerScale: visible when zoomed out,
+ *  not covering the castle art or a close neighbour when zoomed in. */
+export const SELECTION_RING_RADIUS = 44;
+export const SELECTION_RING_SCREEN_RADIUS = 34;
+export function selectionRingScale(zoom: number, markerScale: number): number {
+  const denom = SELECTION_RING_RADIUS * Math.max(markerScale, 0.05) * Math.max(zoom, 0.05);
+  return Math.min(2, Math.max(0.35, SELECTION_RING_SCREEN_RADIUS / denom));
+}
+
+/** Tap de-duplication for overlapping castle hit squares: one pointerup may
+ *  be delivered by several containers, so only the first resolves. A new
+ *  pointerdown ALWAYS re-arms — even when the browser reuses the same
+ *  pointer id (mouse), otherwise the second tap (e.g. Kaizu -> Katsurao at
+ *  wide zoom) is silently dropped. CJ reproduced that bug in real Chromium
+ *  2026-12-23; this guard is the regression-tested fix. */
+export class TapGuard {
+  private handledPointerId: number | undefined;
+  onPointerDown(): void { this.handledPointerId = undefined; }
+  /** True exactly once per pointerdown, for the first pointerup of that id. */
+  tryResolve(pointerId: number): boolean {
+    if (this.handledPointerId === pointerId) return false;
+    this.handledPointerId = pointerId;
+    return true;
+  }
+}

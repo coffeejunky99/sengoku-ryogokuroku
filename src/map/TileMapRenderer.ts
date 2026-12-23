@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 
-import { ROAD_COLOR, TERRAIN_COLORS, castleLabelSide, computeTerritoryPrototype, computePostTownDecor, computeTownDecor, lodForZoom, pickCastleAt, territoryStyleForLod, type CastleStage, type ClanView, type LodLevel, type TerrainCode, type TerritoryTile, type TileMapData } from "./tile-map";
+import { ROAD_COLOR, TERRAIN_COLORS, castleLabelSide, computeTerritoryPrototype, computePostTownDecor, computeTownDecor, lodForZoom, pickCastleAt, selectionRingScale, SELECTION_RING_RADIUS, TapGuard, territoryStyleForLod, type CastleStage, type ClanView, type LodLevel, type TerrainCode, type TerritoryTile, type TileMapData } from "./tile-map";
 export { lodForZoom, territoryStyleForLod, type LodLevel };
 
 /** Rendering only. No game state/rules. Castle tap emits via callback; drag/pinch handled by caller camera.
@@ -19,7 +19,7 @@ export const hitSizeForZoom = (zoom: number): number => Math.max(84, Math.ceil(4
 
 interface CastleNode {
   id: string; container: Phaser.GameObjects.Container; marker: Phaser.GameObjects.Container;
-  image: Phaser.GameObjects.Image; flag: Phaser.GameObjects.Graphics;
+  image: Phaser.GameObjects.Image; flag: Phaser.GameObjects.Graphics; ring: Phaser.GameObjects.Graphics;
   label: Phaser.GameObjects.Text; clanLabel: Phaser.GameObjects.Text; isCapital: boolean;
 }
 export interface DrawOptions {
@@ -46,9 +46,10 @@ export class TileMapRenderer {
   private clans = new Map<string, ClanView>();
   private owners = new Map<string, string>();
   private zoom = 1;
-  /** Pointer id whose tap was already resolved, so overlapping hit squares
-   *  delivering pointerup twice cannot select twice. Reset on pointerdown. */
-  private handledPointerId: number | undefined;
+  private selectedId: string | undefined;
+  /** De-dupes pointerup delivered by overlapping hit squares; re-armed on
+   *  every pointerdown (same pointer id included — see TapGuard). */
+  private tapGuard = new TapGuard();
   constructor(private scene: Phaser.Scene, private onCastle: (id: string) => void) {}
 
   draw(data: TileMapData, opts: DrawOptions = {}): void {
@@ -112,6 +113,11 @@ export class TileMapRenderer {
     for (const c of data.castles) {
       const cont = this.scene.add.container(c.position.x, c.position.y);
       const marker = this.scene.add.container(0, 0);
+      const ring = this.scene.add.graphics();
+      // Gold double ring + corner ticks: selection must read by shape, not colour alone.
+      ring.lineStyle(5, 0xffd23f, 1).strokeCircle(0, 0, SELECTION_RING_RADIUS);
+      ring.lineStyle(2, 0x5a3a00, 0.9).strokeCircle(0, 0, SELECTION_RING_RADIUS + 4);
+      ring.setVisible(false);
       const image = this.scene.add.image(0, 0, `castle_stage_${String(c.castleStage)}`);
       const flag = this.scene.add.graphics();
       // Close neighbours split labels above/below so names stay readable wide.
@@ -123,29 +129,29 @@ export class TileMapRenderer {
       const clanLabel = this.scene.add.text(0, side === "above" ? -62 : 62, "", { fontSize: "16px", color: "#ffffff",
         backgroundColor: "rgba(0,0,0,0.55)", padding: { x: 4, y: 1 } })
         .setOrigin(0.5, side === "above" ? 1 : 0);
-      marker.add([image, flag, label, clanLabel]);
+      marker.add([ring, image, flag, label, clanLabel]);
       cont.add(marker);
       root.add(cont);
-      const node: CastleNode = { id: c.id, container: cont, marker, image, flag, label, clanLabel,
+      const node: CastleNode = { id: c.id, container: cont, marker, image, flag, ring, label, clanLabel,
         isCapital: capitals.has(c.id) };
       this.nodes.push(node);
       this.paintFlag(node);
       let downX = 0, downY = 0, downPointerId: number | undefined;
       cont.on("pointerdown", (p: Phaser.Input.Pointer) => {
         downX = p.x; downY = p.y; downPointerId = p.id;
-        if (this.handledPointerId !== p.id) this.handledPointerId = undefined;
+        this.tapGuard.onPointerDown();
       });
       cont.on("pointerup", (p: Phaser.Input.Pointer) => {
         // Same pointer, small movement (not a drag/pinch), not already
         // resolved via an overlapping neighbour's hit square.
-        if (p.id !== downPointerId || this.handledPointerId === p.id) return;
+        if (p.id !== downPointerId) return;
         if (Math.hypot(p.x - downX, p.y - downY) > TAP_SLOP_PX) return;
-        this.handledPointerId = p.id;
+        if (!this.tapGuard.tryResolve(p.id)) return;
         // Nearest castle to the tap wins, not whichever container got the
         // event (wide-zoom hit squares overlap: Kaizu vs Katsurao).
         const world = this.scene.cameras.main.getWorldPoint(p.x, p.y);
         const picked = pickCastleAt(data.castles, world.x, world.y, hitSizeForZoom(this.zoom) / 2);
-        if (picked) this.onCastle(picked);
+        if (picked) { this.setSelected(picked); this.onCastle(picked); }
       });
     }
     this.applyLod();
@@ -153,6 +159,15 @@ export class TileMapRenderer {
 
   /** Call when the camera zoom changes; adjusts LOD, marker scale and hit areas. */
   setZoom(zoom: number): void { this.zoom = zoom; this.applyLod(); }
+
+  /** Highlight one castle (gold ring) or clear with undefined. Presentation
+   *  only; authoritative selection state stays with the caller (CJ/Zustand).
+   *  Tapping a castle selects it visually before onCastle fires. */
+  setSelected(castleId: string | undefined): void {
+    this.selectedId = castleId;
+    this.applyLod();
+  }
+  getSelected(): string | undefined { return this.selectedId; }
 
   /** Owner change without full redraw: repaint flag/kamon only. Territory tint is NOT
    *  auto-updated; call setTerritory() with CJ's DTO (or "prototype") after owner changes. */
@@ -191,6 +206,7 @@ export class TileMapRenderer {
     this.paintedLod = undefined;
     this.data = undefined;
     this.nodes = [];
+    this.selectedId = undefined;
   }
 
   private applyLod(): void {
@@ -204,6 +220,8 @@ export class TileMapRenderer {
     const markerScale = lod === "wide" ? Phaser.Math.Clamp(0.5 / this.zoom, 1, 2.2) : 1;
     for (const n of this.nodes) {
       n.marker.setScale(markerScale);
+      n.ring.setVisible(n.id === this.selectedId);
+      n.ring.setScale(selectionRingScale(this.zoom, markerScale));
       n.image.setVisible(lod !== "wide").setDisplaySize(lod === "close" ? 72 : 48, lod === "close" ? 72 : 48);
       // All castle names stay visible wide (12/27 acceptance: grasp all 10
       // castles + names on one screen); counter-scale so the on-screen font

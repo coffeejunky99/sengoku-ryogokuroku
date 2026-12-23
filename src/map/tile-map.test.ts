@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import mapJson from "./data/tile-map.v3.json";
-import { castleLabelSide, pickCastleAt, validateTileMap, type TileMapData } from "./tile-map";
+import { SELECTION_RING_RADIUS, castleLabelSide, pickCastleAt, selectionRingScale, TapGuard, validateTileMap, type TileMapData } from "./tile-map";
 
 describe("AK tile map data (v3, real terrain)", () => {
   const data = mapJson as unknown as TileMapData;
@@ -58,5 +58,34 @@ describe("castleLabelSide (wide-zoom label collision avoidance)", () => {
   it("isolated castles keep the label below; unknown id defaults below", () => {
     expect(castleLabelSide(data.castles, "castle_odawara")).toBe("below");
     expect(castleLabelSide(data.castles, "castle_missing")).toBe("below");
+  });
+});
+
+describe("selectionRingScale (selected-castle ring stays readable)", () => {
+  it("keeps ~34px on-screen radius at wide and close zoom", () => {
+    // wide: zoom 0.25, marker counter-scale 2 -> ring 44*scale*2*0.25 = 34
+    expect(SELECTION_RING_RADIUS * selectionRingScale(0.25, 2) * 2 * 0.25).toBeCloseTo(34, 5);
+    // close: zoom 1.5, marker scale 1 -> 44*scale*1.5 = 34
+    expect(SELECTION_RING_RADIUS * selectionRingScale(1.5, 1) * 1.5).toBeCloseTo(34, 5);
+  });
+  it("clamps at extremes instead of vanishing or swallowing neighbours", () => {
+    expect(selectionRingScale(0.05, 2.2)).toBe(2);
+    expect(selectionRingScale(3, 1)).toBe(0.35);
+    expect(selectionRingScale(0, 0)).toBe(2);
+  });
+});
+
+describe("TapGuard (consecutive castle taps, CJ reproduction 2026-12-23)", () => {
+  it("second tap with the SAME pointer id resolves after a new pointerdown", () => {
+    const g = new TapGuard();
+    g.onPointerDown(); expect(g.tryResolve(1)).toBe(true);  // tap Kaizu
+    g.onPointerDown(); expect(g.tryResolve(1)).toBe(true);  // tap Katsurao (mouse reuses id)
+    g.onPointerDown(); expect(g.tryResolve(1)).toBe(true);  // and back to Kaizu
+  });
+  it("duplicate pointerup from overlapping hit squares resolves only once", () => {
+    const g = new TapGuard();
+    g.onPointerDown();
+    expect(g.tryResolve(7)).toBe(true);
+    expect(g.tryResolve(7)).toBe(false);
   });
 });
