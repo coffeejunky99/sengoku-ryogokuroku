@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 
-import { ROAD_COLOR, TERRAIN_COLORS, castleLabelSide, computeTerritoryPrototype, computePostTownDecor, computeTownDecor, lodForZoom, captureTapDown, pickCastleAt, releaseTap, selectionRingScale, SELECTION_RING_RADIUS, TapGuard, territoryStyleForLod, type CastleStage, type ClanView, type LodLevel, type TerrainCode, type TerritoryTile, type TileMapData } from "./tile-map";
+import { ROAD_COLOR, TERRAIN_COLORS, castleLabelSide, computeTerritoryPrototype, computePostTownDecor, computeTownDecor, lodForZoom, pickCastleAt, selectionRingScale, SELECTION_RING_RADIUS, TapTracker, territoryStyleForLod, type CastleStage, type ClanView, type LodLevel, type TerrainCode, type TerritoryTile, type TileMapData } from "./tile-map";
 export { lodForZoom, territoryStyleForLod, type LodLevel };
 
 /** Rendering only. No game state/rules. Castle tap emits via callback; drag/pinch handled by caller camera.
@@ -47,9 +47,15 @@ export class TileMapRenderer {
   private owners = new Map<string, string>();
   private zoom = 1;
   private selectedId: string | undefined;
-  /** De-dupes pointerup delivered by overlapping hit squares; re-armed on
-   *  every pointerdown (same pointer id included — see TapGuard). */
-  private tapGuard = new TapGuard();
+  /** Scene-level tap tracking (see TapTracker): container hit delivery
+   *  drops the second touch tap at small fit zoom (CJ 2026-12-25 07:15),
+   *  so selection resolves from scene pointer events + nearest castle. */
+  private tapTracker = new TapTracker();
+  private sceneTapDown: ((p: Phaser.Input.Pointer) => void) | undefined;
+  private sceneTapUp: ((p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => void) | undefined;
+  /** Hit size last applied via setInteractive; re-applying on every
+   *  selection/LOD pass recreates Phaser input state for all castles. */
+  private appliedHit: number | undefined;
   constructor(private scene: Phaser.Scene, private onCastle: (id: string) => void) {}
 
   draw(data: TileMapData, opts: DrawOptions = {}): void {
@@ -136,29 +142,29 @@ export class TileMapRenderer {
         isCapital: capitals.has(c.id) };
       this.nodes.push(node);
       this.paintFlag(node);
-      let down: ReturnType<typeof captureTapDown>;
-      // Phaser hears window-level pointer events, including clicks on HTML
-      // overlay controls above the canvas; only canvas down+up is a tap
-      // (CJ repro 2026-12-24: legend click re-selected Kasugayama).
-      const onCanvas = (p: Phaser.Input.Pointer) => p.event.target === this.scene.game.canvas;
-      cont.on("pointerdown", (p: Phaser.Input.Pointer) => {
-        down = captureTapDown(p.id, p.x, p.y, onCanvas(p));
-        if (down) this.tapGuard.onPointerDown();
-      });
-      cont.on("pointerup", (p: Phaser.Input.Pointer) => {
-        const captured = down;
-        down = undefined; // clear on every release: no stale pairing
-        // Same pointer, small movement (not a drag/pinch), not already
-        // resolved via an overlapping neighbour's hit square.
-        if (!releaseTap(captured, p.id, p.x, p.y, onCanvas(p), TAP_SLOP_PX)) return;
-        if (!this.tapGuard.tryResolve(p.id)) return;
-        // Nearest castle to the tap wins, not whichever container got the
-        // event (wide-zoom hit squares overlap: Kaizu vs Katsurao).
-        const world = this.scene.cameras.main.getWorldPoint(p.x, p.y);
-        const picked = pickCastleAt(data.castles, world.x, world.y, hitSizeForZoom(this.zoom) / 2);
-        if (picked) { this.setSelected(picked); this.onCastle(picked); }
-      });
     }
+    // Castle selection from scene-level pointer events, NOT container hit
+    // squares: CJ 2026-12-25 07:15 diagnostics showed scene down/up arrive
+    // with correct coordinates while the castle container's own down/up
+    // never fire for the second touch tap at 568x320 fit zoom (mouse OK).
+    // Phaser hears window-level events, so HTML overlay controls are
+    // excluded by the canvas-target check (CJ repro 2026-12-24: legend
+    // click re-selected Kasugayama). If Phaser UI objects (not castles)
+    // are under the release point, the tap belongs to them, not the map.
+    const onCanvas = (p: Phaser.Input.Pointer) => p.event.target === this.scene.game.canvas;
+    const castleContainers = new Set<Phaser.GameObjects.GameObject>(this.nodes.map(n => n.container));
+    this.sceneTapDown = (p) => { this.tapTracker.pointerDown(p.id, p.x, p.y, onCanvas(p)); };
+    this.sceneTapUp = (p, over) => {
+      if (!this.tapTracker.pointerUp(p.id, p.x, p.y, onCanvas(p), TAP_SLOP_PX)) return;
+      if (over.length > 0 && !over.some(o => castleContainers.has(o))) return;
+      // Nearest castle to the tap wins (wide-zoom targets overlap:
+      // Kaizu vs Katsurao centres are ~14 screen px apart at 568x320).
+      const world = this.scene.cameras.main.getWorldPoint(p.x, p.y);
+      const picked = pickCastleAt(data.castles, world.x, world.y, hitSizeForZoom(this.zoom) / 2);
+      if (picked) { this.setSelected(picked); this.onCastle(picked); }
+    };
+    this.scene.input.on("pointerdown", this.sceneTapDown);
+    this.scene.input.on("pointerup", this.sceneTapUp);
     this.applyLod();
   }
 
@@ -201,6 +207,12 @@ export class TileMapRenderer {
   }
 
   destroy(): void {
+    if (this.sceneTapDown) this.scene.input.off("pointerdown", this.sceneTapDown);
+    if (this.sceneTapUp) this.scene.input.off("pointerup", this.sceneTapUp);
+    this.sceneTapDown = undefined;
+    this.sceneTapUp = undefined;
+    this.tapTracker.reset();
+    this.appliedHit = undefined;
     this.root?.destroy(true);
     this.root = undefined;
     this.territoryG = undefined;
@@ -236,11 +248,22 @@ export class TileMapRenderer {
         ? Phaser.Math.Clamp(13 / (22 * markerScale * Math.max(this.zoom, 0.05)), 1, 2.5) : 1);
       n.clanLabel.setVisible(lod === "close");
       n.clanLabel.setText(this.clans.get(this.owners.get(n.id) ?? "")?.name ?? "");
-      n.container.setSize(hit, hit);
-      n.container.setInteractive({
-        hitArea: new Phaser.Geom.Rectangle(-hit / 2, -hit / 2, hit, hit),
-        hitAreaCallback: (hitArea: Phaser.Geom.Rectangle, x: number, y: number) => Phaser.Geom.Rectangle.Contains(hitArea, x, y), useHandCursor: true,
-      });
+    }
+    // Containers stay interactive only for the hand cursor and the
+    // scene-tap UI exclusion check; selection itself is scene-level.
+    // Re-apply only when the hit size actually changes: setSelected()
+    // runs applyLod() after every tap, and recreating every castle's
+    // Phaser input state there is the suspected trigger for the dropped
+    // second touch tap (CJ 2026-12-25 07:15, root cause unproven).
+    if (this.appliedHit !== hit) {
+      this.appliedHit = hit;
+      for (const n of this.nodes) {
+        n.container.setSize(hit, hit);
+        n.container.setInteractive({
+          hitArea: new Phaser.Geom.Rectangle(-hit / 2, -hit / 2, hit, hit),
+          hitAreaCallback: (hitArea: Phaser.Geom.Rectangle, x: number, y: number) => Phaser.Geom.Rectangle.Contains(hitArea, x, y), useHandCursor: true,
+        });
+      }
     }
   }
 

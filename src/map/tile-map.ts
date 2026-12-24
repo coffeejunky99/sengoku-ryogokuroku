@@ -424,6 +424,38 @@ export function releaseTap(
   return Math.hypot(x - down.x, y - down.y) <= slopPx;
 }
 
+/** Scene-level tap tracking for castle selection. CJ's 2026-12-25 07:15
+ *  diagnostics proved the failure at 568x320 fit zoom is Phaser object-level
+ *  hit delivery: scene pointerdown/up arrive with correct coordinates, but
+ *  the castle container's own down/up never fire for the second touch tap
+ *  (Kaizu -> Katsurao), while mouse works. Selection therefore resolves from
+ *  scene-level events + pickCastleAt instead of container hit squares.
+ *  Rules: canvas-only down/up (HTML overlays excluded), movement within
+ *  slop, and any multi-touch (pinch) cancels the tap until all pointers
+ *  lift, so a pinch release can never select a castle. Consecutive taps
+ *  with a reused pointer id each resolve (no stale pairing). */
+export class TapTracker {
+  private down: TapDown | undefined;
+  private active = new Set<number>();
+  private multiTouch = false;
+  pointerDown(pointerId: number, x: number, y: number, onCanvas: boolean): void {
+    this.active.add(pointerId);
+    if (this.active.size > 1) { this.multiTouch = true; this.down = undefined; return; }
+    this.down = captureTapDown(pointerId, x, y, onCanvas);
+  }
+  /** True when this release completes a valid single-pointer canvas tap. */
+  pointerUp(pointerId: number, x: number, y: number, onCanvas: boolean, slopPx: number): boolean {
+    const wasMultiTouch = this.multiTouch;
+    this.active.delete(pointerId);
+    if (this.active.size === 0) this.multiTouch = false;
+    const down = this.down;
+    this.down = undefined; // clear on every release: no stale pairing
+    if (wasMultiTouch) return false;
+    return releaseTap(down, pointerId, x, y, onCanvas, slopPx);
+  }
+  reset(): void { this.down = undefined; this.active.clear(); this.multiTouch = false; }
+}
+
 /** Legend entries for the standalone demo / CJ integration. Colours come from
  *  TERRAIN_COLORS / ROAD_COLOR / clan DTO so the legend can never drift from
  *  what the renderer actually draws. River and lake share one swatch (same

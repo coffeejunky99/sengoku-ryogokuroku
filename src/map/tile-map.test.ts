@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import mapJson from "./data/tile-map.v3.json";
-import { ROAD_COLOR, SELECTION_RING_RADIUS, TERRAIN_COLORS, castleLabelSide, clanLegendEntries, captureTapDown, pickCastleAt, releaseTap, selectionRingScale, TapGuard, terrainLegendEntries, validateTileMap, type TileMapData } from "./tile-map";
+import { ROAD_COLOR, SELECTION_RING_RADIUS, TERRAIN_COLORS, castleLabelSide, clanLegendEntries, captureTapDown, pickCastleAt, releaseTap, selectionRingScale, TapGuard, TapTracker, terrainLegendEntries, validateTileMap, type TileMapData } from "./tile-map";
 
 describe("AK tile map data (v3, real terrain)", () => {
   const data = mapJson as unknown as TileMapData;
@@ -108,6 +108,38 @@ describe("canvas-only tap capture (CJ reproduction 2026-12-24 07:15)", () => {
     expect(releaseTap(down, 1, 105, 103, true, 12)).toBe(true);
     expect(releaseTap(down, 1, 140, 100, true, 12)).toBe(false);
     expect(releaseTap(down, 2, 100, 100, true, 12)).toBe(false);
+  });
+});
+
+describe("TapTracker scene-level taps (CJ diagnostics 2026-12-25 07:15)", () => {
+  // Container hit delivery dropped the 2nd touch tap at 568x320 fit zoom
+  // while scene events arrived correctly; selection now tracks scene taps.
+  it("consecutive taps with the same pointer id each resolve (Kaizu -> Katsurao -> Kaizu)", () => {
+    const t = new TapTracker();
+    t.pointerDown(1, 48, 123, true); expect(t.pointerUp(1, 48, 123, true, 12)).toBe(true);
+    t.pointerDown(1, 62, 137, true); expect(t.pointerUp(1, 62, 137, true, 12)).toBe(true);
+    t.pointerDown(1, 48, 123, true); expect(t.pointerUp(1, 48, 123, true, 12)).toBe(true);
+  });
+  it("HTML overlay down/up and drags never resolve", () => {
+    const t = new TapTracker();
+    t.pointerDown(1, 44, 36, false); expect(t.pointerUp(1, 44, 36, true, 12)).toBe(false);
+    t.pointerDown(1, 100, 100, true); expect(t.pointerUp(1, 100, 100, false, 12)).toBe(false);
+    t.pointerDown(1, 100, 100, true); expect(t.pointerUp(1, 140, 100, true, 12)).toBe(false);
+  });
+  it("pinch (second pointer) cancels the tap until all pointers lift", () => {
+    const t = new TapTracker();
+    t.pointerDown(1, 100, 100, true);
+    t.pointerDown(2, 160, 100, true);
+    expect(t.pointerUp(2, 165, 100, true, 12)).toBe(false);
+    expect(t.pointerUp(1, 100, 100, true, 12)).toBe(false);
+    // After all lift, a fresh single tap resolves again.
+    t.pointerDown(1, 100, 100, true); expect(t.pointerUp(1, 100, 100, true, 12)).toBe(true);
+  });
+  it("release without a captured down does not resolve", () => {
+    const t = new TapTracker();
+    expect(t.pointerUp(1, 100, 100, true, 12)).toBe(false);
+    t.pointerDown(1, 100, 100, true);
+    expect(t.pointerUp(2, 100, 100, true, 12)).toBe(false);
   });
 });
 
