@@ -167,3 +167,45 @@ test('map demo warns and stays usable when castle SVGs fail to load', async ({ p
   if (pos) await page.mouse.click(pos.x, pos.y);
   await expect(page.locator('#panel')).toContainText('海津城');
 });
+
+// Regression harness (CJ 2026-12-25 00:15): at 568x320 fit-to-map the
+// Kaizu/Katsurao centres are only ~14 screen px apart (81.6 logical px at
+// zoom ~0.172) and a touch tap Kaizu -> Katsurao could not select Katsurao
+// until zooming in once; cause not yet identified. Nearest-castle picking
+// is unit-tested, so this exercises the real touch path at that exact size.
+// AK env has no chromium_headless_shell; CJ to run and report pass/fail.
+test('map demo 568x320 touch taps switch Kaizu/Katsurao at fit zoom', async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 568, height: 320 }, hasTouch: true, isMobile: true,
+  });
+  const page = await context.newPage();
+  await page.goto('/map-demo.html');
+  await page.waitForFunction(
+    () => (window as unknown as { __mapDemoReady?: boolean }).__mapDemoReady === true,
+  );
+  const tapCastle = async (id: string) => {
+    await page.evaluate(
+      () => new Promise<void>((r) => { requestAnimationFrame(() => { requestAnimationFrame(() => { r(); }); }); }),
+    );
+    const pos = await page.evaluate(
+      (castleId) =>
+        (window as unknown as {
+          __mapDemoCastleClientPos?: (i: string) => { x: number; y: number } | undefined;
+        }).__mapDemoCastleClientPos?.(castleId),
+      id,
+    );
+    expect(pos).toBeDefined();
+    if (pos) await page.touchscreen.tap(pos.x, pos.y);
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => (window as unknown as { __mapDemoSelected?: string }).__mapDemoSelected,
+        ),
+      )
+      .toBe(id);
+  };
+  await tapCastle('castle_kaizu');
+  await tapCastle('castle_katsurao');
+  await tapCastle('castle_kaizu');
+  await context.close();
+});
