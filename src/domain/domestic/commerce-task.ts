@@ -1,8 +1,9 @@
 import pilot from '../../data/pilots/kaizu-commerce.json';
 import { InvalidCastleStateError, validateCastleState, type CastleCapacities, type CastleState } from '../castle/castle-state';
-import { compareGameDates, type GameDate } from '../time/game-date';
+import type { GameDate } from '../time/game-date';
 import { hasStableId, type CastleId, type GeneralId, type TaskId } from '../types/ids';
 
+import { isKaizuTaskReady } from './kaizu-task-guard';
 import { createTaskDates } from './task-dates';
 
 export interface CommerceTask {
@@ -76,13 +77,9 @@ type Completion = { readonly applied: false } |
   { readonly applied: true; readonly gain: number; readonly castle: CastleState; readonly task: CommerceTask };
 
 export function completeCommerce(castle: CastleState, caps: CastleCapacities, task: CommerceTask, today: GameDate): Completion {
-  if (castle.castleId !== pilot.castleId || !supportsKaizuCommerceConfiguration(castle, caps) || task.status !== 'active' || task.castleId !== castle.castleId ||
-      !castle.activeTaskIds.includes(task.id)) return { applied: false };
-  if (compareGameDates(today, task.completesAt) < 0) return { applied: false };
+  if (!supportsKaizuCommerceConfiguration(castle, caps) ||
+      !isKaizuTaskReady(castle, task, today, pilot, 'promote_commerce', pilot.baseGain)) return { applied: false };
   validateCastleState(castle, caps);
-  if (!Number.isFinite(task.plannedGain) || task.plannedGain < 0 || task.plannedGain > pilot.baseGain) {
-    return { applied: false };
-  }
   const gain = Math.min(task.plannedGain, caps.commerceCapacity - castle.commerce);
   return {
     applied: true, gain, task: { ...task, status: 'completed' },

@@ -33,6 +33,29 @@ describe('Kaizu commerce pilot boundaries', () => {
     }
   });
 
+  it.each([
+    ['incorrect cost', { cost: 0 }],
+    ['zero gain', { plannedGain: 0 }],
+    ['incorrect due date', { completesAt: { year: 1562, month: 1, day: 12 } }],
+    ['invalid due date', { completesAt: { year: 1561, month: 12, day: 32 } }],
+    ['invalid start date', { startedAt: { year: 1561, month: 12, day: 32 } }],
+    ['invalid officer ID', { assignedGeneralId: 'clan_test' as GeneralId }],
+  ] as const)('does not apply a malformed active commerce order: %s', (_reason, patch) => {
+    const result = startCommerce(castle, caps, start);
+    if (!result.ok) throw new Error('Trial start failed');
+    const before = structuredClone(result.castle);
+    expect(completeCommerce(result.castle, caps, { ...result.task, ...patch }, result.task.completesAt))
+      .toEqual({ applied: false });
+    expect(result.castle).toEqual(before);
+  });
+
+  it('does not complete when another order is active', () => {
+    const result = startCommerce(castle, caps, start);
+    if (!result.ok) throw new Error('Trial start failed');
+    expect(completeCommerce({ ...result.castle, activeTaskIds: [start.id, 'task_other' as TaskId] },
+      caps, result.task, result.task.completesAt)).toEqual({ applied: false });
+  });
+
   it('does not complete in a configuration that the trial does not support', () => {
     const result = startCommerce(castle, caps, start);
     if (!result.ok) throw new Error('Trial start failed');

@@ -1,8 +1,10 @@
+import kaizuPilot from '../../data/pilots/kaizu-agriculture.json';
 import { validateCastleState, type CastleCapacities, type CastleState } from '../castle/castle-state';
-import { compareGameDates, type GameDate } from '../time/game-date';
+import type { GameDate } from '../time/game-date';
 import { hasStableId, type CastleId, type GeneralId, type TaskId } from '../types/ids';
 
-import { previewAgriculture, type AgriculturePilot, type AgriculturePreview } from './agriculture-preview';
+import { maximumAgricultureGain, previewAgriculture, type AgriculturePilot, type AgriculturePreview } from './agriculture-preview';
+import { isKaizuTaskReady } from './kaizu-task-guard';
 import { createTaskDates } from './task-dates';
 
 export interface AgricultureTask {
@@ -57,12 +59,10 @@ type Completion = { readonly applied: false } |
 export function completeAgriculture(
   castle: CastleState, caps: CastleCapacities, task: AgricultureTask, today: GameDate,
 ): Completion {
-  if (task.status !== 'active' || task.castleId !== castle.castleId || !castle.activeTaskIds.includes(task.id)) {
+  if (!isKaizuTaskReady(castle, task, today, kaizuPilot, 'develop_agriculture', maximumAgricultureGain(kaizuPilot))) {
     return { applied: false };
   }
-  if (compareGameDates(today, task.completesAt) < 0) return { applied: false };
   validateCastleState(castle, caps);
-  if (!Number.isFinite(task.plannedGain) || task.plannedGain < 0) return { applied: false };
   const gain = Math.min(task.plannedGain, caps.agricultureCapacity - castle.agriculture);
   return {
     applied: true, gain, task: { ...task, status: 'completed' },

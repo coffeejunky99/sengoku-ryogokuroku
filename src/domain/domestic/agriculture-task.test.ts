@@ -61,6 +61,30 @@ describe('Kaizu agriculture lifecycle', () => {
     expect(completeAgriculture(result.castle, caps, completion.task, due)).toEqual({ applied: false });
   });
 
+  it.each([
+    ['incorrect cost', { cost: 0 }],
+    ['oversized gain', { plannedGain: 100 }],
+    ['zero gain', { plannedGain: 0 }],
+    ['incorrect due date', { completesAt: { year: 1561, month: 10, day: 17 } }],
+    ['invalid due date', { completesAt: { year: 1561, month: 9, day: 31 } }],
+    ['invalid start date', { startedAt: { year: 1561, month: 9, day: 31 } }],
+    ['invalid officer ID', { assignedGeneralId: 'clan_test' as GeneralId }],
+  ] as const)('does not apply a malformed active agriculture order: %s', (_reason, patch) => {
+    const result = start();
+    const before = structuredClone(result.castle);
+    expect(completeAgriculture(result.castle, caps, { ...result.task, ...patch }, due)).toEqual({ applied: false });
+    expect(result.castle).toEqual(before);
+  });
+
+  it('does not use the Kaizu pilot outside Kaizu or with competing active orders', () => {
+    const result = start();
+    const otherCastle = 'castle_kofu' as CastleId;
+    expect(completeAgriculture({ ...result.castle, castleId: otherCastle }, caps,
+      { ...result.task, castleId: otherCastle }, due)).toEqual({ applied: false });
+    expect(completeAgriculture({ ...result.castle, activeTaskIds: [request.id, 'task_other' as TaskId] },
+      caps, result.task, due)).toEqual({ applied: false });
+  });
+
   it('clips to the current cap at completion without a second charge', () => {
     const result = start();
     const completion = completeAgriculture({ ...result.castle, agriculture: 68 }, caps, result.task, due);
