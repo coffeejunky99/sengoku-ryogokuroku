@@ -183,6 +183,35 @@ test('map demo 568x320 touch taps switch Kaizu/Katsurao at fit zoom', async ({ b
   await page.waitForFunction(
     () => (window as unknown as { __mapDemoReady?: boolean }).__mapDemoReady === true,
   );
+  // Diagnostics (AK 2026-12-25 06:45 static analysis): at fit zoom the
+  // hit half-extent is ~140 logical px, so only the Kaizu/Katsurao pair
+  // overlaps at either centre (Fukashi is 144px away in x), Phaser
+  // topOnly delivers down+up to the top container, and that handler picks
+  // the nearest castle — no code path explains the CJ repro. Remaining
+  // suspects are stale tap coordinates after resize, an HTML overlay on
+  // top of the tap point, or the touch event path itself. Assert the
+  // first two away here so a failure isolates the touch path: centres
+  // ~14px apart at fit zoom, and the canvas is the top element at both.
+  const diag = await page.evaluate(() => {
+    const w = window as unknown as {
+      __mapDemoZoom?: number;
+      __mapDemoCastleClientPos?: (i: string) => { x: number; y: number } | undefined;
+    };
+    const kaizu = w.__mapDemoCastleClientPos?.('castle_kaizu');
+    const katsurao = w.__mapDemoCastleClientPos?.('castle_katsurao');
+    const topAt = (p?: { x: number; y: number }) =>
+      p ? document.elementFromPoint(p.x, p.y)?.tagName : undefined;
+    return {
+      zoom: w.__mapDemoZoom, kaizu, katsurao,
+      dist: kaizu && katsurao ? Math.hypot(kaizu.x - katsurao.x, kaizu.y - katsurao.y) : undefined,
+      topKaizu: topAt(kaizu), topKatsurao: topAt(katsurao),
+    };
+  });
+  expect(diag.zoom).toBeCloseTo(320 / 1856, 3);
+  expect(diag.dist).toBeGreaterThan(10);
+  expect(diag.dist).toBeLessThan(20);
+  expect(diag.topKaizu).toBe('CANVAS');
+  expect(diag.topKatsurao).toBe('CANVAS');
   const tapCastle = async (id: string) => {
     await page.evaluate(
       () => new Promise<void>((r) => { requestAnimationFrame(() => { requestAnimationFrame(() => { r(); }); }); }),
@@ -208,4 +237,39 @@ test('map demo 568x320 touch taps switch Kaizu/Katsurao at fit zoom', async ({ b
   await tapCastle('castle_katsurao');
   await tapCastle('castle_kaizu');
   await context.close();
+});
+
+// Companion to the touch harness above: same 568x320 fit zoom with mouse
+// clicks. Mouse pass + touch fail isolates the touch path; both failing
+// points at size/coordinate handling instead.
+test('map demo 568x320 mouse clicks switch Kaizu/Katsurao at fit zoom', async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 });
+  await page.goto('/map-demo.html');
+  await page.waitForFunction(
+    () => (window as unknown as { __mapDemoReady?: boolean }).__mapDemoReady === true,
+  );
+  const clickCastle = async (id: string) => {
+    await page.evaluate(
+      () => new Promise<void>((r) => { requestAnimationFrame(() => { requestAnimationFrame(() => { r(); }); }); }),
+    );
+    const pos = await page.evaluate(
+      (castleId) =>
+        (window as unknown as {
+          __mapDemoCastleClientPos?: (i: string) => { x: number; y: number } | undefined;
+        }).__mapDemoCastleClientPos?.(castleId),
+      id,
+    );
+    expect(pos).toBeDefined();
+    if (pos) await page.mouse.click(pos.x, pos.y);
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => (window as unknown as { __mapDemoSelected?: string }).__mapDemoSelected,
+        ),
+      )
+      .toBe(id);
+  };
+  await clickCastle('castle_kaizu');
+  await clickCastle('castle_katsurao');
+  await clickCastle('castle_kaizu');
 });
