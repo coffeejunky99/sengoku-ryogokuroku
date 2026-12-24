@@ -52,7 +52,23 @@ if (legendEl && legendToggle) {
   section("勢力（旗・領地色面）", clanLegendEntries(data));
   const foot = document.createElement("p");
   foot.className = "note";
-  foot.textContent = "領地色面は最寄り城による試作表示です。海岸線：Natural Earth（パブリックドメイン）、標高：国土地理院 標高タイルを編集・加工。";
+  // Source links are optional reading (CJ 2026-12-24 18:15 provenance
+  // check); nothing is fetched unless the playtester taps a link.
+  const sourceLink = (label: string, href: string) => {
+    const a = document.createElement("a");
+    a.textContent = label;
+    a.href = href;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    return a;
+  };
+  foot.append(
+    "領地色面は最寄り城による試作表示です。海岸線：",
+    sourceLink("Natural Earth", "https://www.naturalearthdata.com/about/terms-of-use/"),
+    "（パブリックドメイン）、標高：",
+    sourceLink("国土地理院 標高タイル", "https://maps.gsi.go.jp/development/ichiran.html"),
+    "を編集・加工。城座標・生成由来は src/map/data/castles-real-coords.md。",
+  );
   legendEl.append(foot);
   const setLegendOpen = (open: boolean) => {
     legendEl.classList.toggle("open", open);

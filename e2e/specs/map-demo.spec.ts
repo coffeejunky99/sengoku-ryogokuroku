@@ -31,6 +31,15 @@ test('map demo boots landscape, zoom buttons work, close castles tap correctly',
   }
   await page.locator('#legend').evaluate((el) => { el.scrollTop = el.scrollHeight; });
   await expect(page.locator('#legend .note')).toContainText('Natural Earth');
+  // Provenance links (CJ 2026-12-24 18:15): official source pages only,
+  // opened in a new tab; nothing is fetched until tapped.
+  const sourceLinks = page.locator('#legend .note a');
+  await expect(sourceLinks).toHaveCount(2);
+  await expect(sourceLinks.nth(0)).toHaveAttribute(
+    'href', 'https://www.naturalearthdata.com/about/terms-of-use/');
+  await expect(sourceLinks.nth(1)).toHaveAttribute(
+    'href', 'https://maps.gsi.go.jp/development/ichiran.html');
+  await expect(sourceLinks.nth(0)).toHaveAttribute('rel', 'noopener noreferrer');
   await expect(page.locator('#panel')).toContainText('マップ試遊デモ');
   await page.locator('#legend-toggle').click();
   await expect(page.locator('#legend')).toBeHidden();
