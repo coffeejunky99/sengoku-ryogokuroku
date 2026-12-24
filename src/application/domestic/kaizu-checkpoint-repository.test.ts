@@ -44,6 +44,17 @@ describe('Kaizu trial memory slot', () => {
     expect(readKaizuTrialCheckpoint(slot)).toBe(checkpoint(192));
   });
 
+  it('rejects duplicate property data without replacing the last good checkpoint', () => {
+    const slot = createKaizuTrialMemorySlot();
+    const saved = checkpoint(192);
+    expect(storeKaizuTrialCheckpoint(slot, saved)).toBe(true);
+    const ambiguous = saved.replace('"treasury":192', '"treasury":999,"treasury":192');
+    expect(ambiguous).not.toBe(saved);
+    expect(storeKaizuTrialCheckpoint(slot, ambiguous)).toBe(false);
+    expect(readKaizuTrialCheckpoint(slot)).toBe(saved);
+    expect(readKaizuTrialCheckpoint({ ...slot, readCurrent: () => ambiguous })).toBeNull();
+  });
+
   it('refuses even schema-valid substitutions during read-back and clears staging', () => {
     const slot = createKaizuTrialMemorySlot();
     expect(storeKaizuTrialCheckpoint(slot, checkpoint(192))).toBe(true);

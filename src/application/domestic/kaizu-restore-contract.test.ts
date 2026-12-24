@@ -93,6 +93,34 @@ describe('Phase04 Kaizu trial checkpoint', () => {
     }
   });
 
+  it('rejects ambiguous duplicate JSON properties before interpreting the trial state', () => {
+    const { ok, ...before } = beforeBoundary();
+    expect(ok).toBe(true);
+    const wire = serializeKaizuCheckpoint(before);
+    // JSON.parse would otherwise silently keep the last value, including an
+    // equivalent escaped key, so schema validation alone cannot detect ambiguity.
+    const duplicates = [
+      wire.replace('"treasury":140', '"treasury":999,"treasury":140'),
+      wire.replace('"lastCreditedMonth":null', '"lastCreditedMonth":{"year":1561,"month":9},"lastCreditedMonth":null'),
+      wire.replace('"date":{"year":1561', '"date":{"year":1600,"year":1561'),
+      wire.replace('"cost":100', '"cost":80,"c\\u006fst":100'),
+      wire.replace('"plannedGain":7', '"plannedGain":7,"plannedGain":7'),
+    ];
+    for (const duplicated of duplicates) {
+      expect(duplicated).not.toBe(wire);
+      expect.soft(() => readKaizuCheckpoint(duplicated)).toThrow();
+    }
+  });
+
+  it('continues to accept whitespace and single escaped property names', () => {
+    const { ok, ...before } = beforeBoundary();
+    expect(ok).toBe(true);
+    const wire = serializeKaizuCheckpoint(before);
+    const pretty = JSON.stringify(JSON.parse(wire), null, 2);
+    expect(readKaizuCheckpoint(pretty)).toEqual(readKaizuCheckpoint(wire));
+    expect(readKaizuCheckpoint(wire.replace('"cost":100', '"c\\u006fst":100'))).toEqual(readKaizuCheckpoint(wire));
+  });
+
   it('rejects another schema, extra properties and invalid time ordering', () => {
     const { ok, ...before } = beforeBoundary();
     expect(ok).toBe(true);

@@ -30,6 +30,7 @@ export function serializeKaizuCheckpoint(snapshot: KaizuCheckpoint): string {
 export function readKaizuCheckpoint(wire: string): KaizuCheckpoint {
   if (wire.length > MAX_CHECKPOINT_LENGTH) return invalid();
   const raw: unknown = JSON.parse(wire);
+  rejectDuplicateProperties(wire, raw);
   const fields = object(raw, 'kind date pendingTicks castle capacities treasury lastCreditedMonth task');
   if (fields.kind !== TRIAL_CHECKPOINT_KIND) return invalid();
   const date = readDate(fields.date);
@@ -108,6 +109,30 @@ function readTask(raw: unknown, date: GameDate, castle: CastleState): Agricultur
     assignedGeneralId: id<'GeneralId'>(f.assignedGeneralId, 'general_'),
     startedAt, completesAt, cost, plannedGain, status: f.status,
   };
+}
+
+/** JSON.parse has already validated syntax, but collapses repeated names.
+ * Count lexical property tokens (whole escaped strings), then count the
+ * decoded object's own keys. A duplicate anywhere can only reduce this count.
+ * The existing wire length bound limits work; use an iterative traversal. */
+function rejectDuplicateProperties(wire: string, raw: unknown): void {
+  let sourceCount = 0;
+  for (const token of wire.matchAll(/"(?:[^"\\]|\\.)*"\s*(:)?/gu)) {
+    if (token[1] === ':') sourceCount += 1;
+  }
+  let decodedCount = 0;
+  const pending: unknown[] = [raw];
+  while (pending.length > 0) {
+    const value = pending.pop();
+    if (value === null || typeof value !== 'object') continue;
+    if (Array.isArray(value)) {
+      for (const child of value) pending.push(child);
+    } else {
+      decodedCount += Object.keys(value).length;
+      for (const child of Object.values(value)) pending.push(child);
+    }
+  }
+  if (sourceCount !== decodedCount) return invalid();
 }
 
 function object(value: unknown, keys: string): Record<string, unknown> {
