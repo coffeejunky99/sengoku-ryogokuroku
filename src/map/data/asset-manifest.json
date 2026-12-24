@@ -1,0 +1,60 @@
+{
+  "purpose": "12/27試遊候補（CJ統合v16と同一地形JSON・城SVG）の凍結照合用台帳。素材を変更したら本台帳も更新すること（asset-manifest.test.ts が不一致を検出）。",
+  "recordedAtJst": "2026-12-24 21:45",
+  "branch": "feat/ak-map-module",
+  "baseRemote": "5d1d96a8c60e284954a7adcee536253ab7158c03",
+  "notes": [
+    "地形の元データ版・個別取得ハッシュは未記録で復元不可（castles-real-coords.md 参照）。本台帳は生成済み成果物の同一性照合用であり、元データの真正性証明ではない。",
+    "生成スクリプト群はAK作業領域にのみありリポジトリ未収録（収録可否はCJ判断事項、H-20261224-SENGOKU-MAP-33）。"
+  ],
+  "assets": [
+    {
+      "path": "src/map/data/tile-map.v3.json",
+      "sha256": "fca9b310c17ee8ed2fee6fc0b597ac5a9622fe365a9dc3cd5bd28ca578adb989",
+      "bytes": 24126,
+      "provenance": "実地形タイル（Natural Earth海岸線・河川＋地理院DEM10B標高をAKが加工。出典・生成由来は castles-real-coords.md）"
+    },
+    {
+      "path": "src/map/data/japan-overview.v9.json",
+      "sha256": "c6960a3c4962672ca7da58f12ada548903bbacc5aadc7ce514e2a6dd26ce48aa",
+      "bytes": 20028,
+      "provenance": "全国俯瞰（Natural Earth海岸線をAKが加工）"
+    },
+    {
+      "path": "src/map/data/routes-historical.v8.json",
+      "sha256": "c2a048e7e8ee268578e86be5ba502c5210060b3e94496f4a2917624d82046e18",
+      "bytes": 3976,
+      "provenance": "13街道の史実注記（AK作成）"
+    },
+    {
+      "path": "src/map/assets/castle_stage_1.svg",
+      "sha256": "669c5ff43b88bf49e019d5bac6b9e98fa62435e37ba65c9cc0a18f898053be63",
+      "bytes": 1001,
+      "provenance": "城外観1段階（AK独自生成SVG、外部素材不使用）"
+    },
+    {
+      "path": "src/map/assets/castle_stage_2.svg",
+      "sha256": "f8f18f618a64abe87700d05f7b430d0e84a8e6d40cb7202c4928817de1975ff2",
+      "bytes": 1430,
+      "provenance": "城外観2段階（AK独自生成SVG、外部素材不使用）"
+    },
+    {
+      "path": "src/map/assets/castle_stage_3.svg",
+      "sha256": "0cc0b91b7f014788ce58c5e7be9d402bc09e2f6147e0fc520b27787710928959",
+      "bytes": 1933,
+      "provenance": "城外観3段階（AK独自生成SVG、外部素材不使用）"
+    },
+    {
+      "path": "src/map/assets/castle_stage_4.svg",
+      "sha256": "816c4dc7d7b33aa6bbc13849164372b3436305b57dba7c152763b9f7bf69be32",
+      "bytes": 2764,
+      "provenance": "城外観4段階（AK独自生成SVG、外部素材不使用）"
+    },
+    {
+      "path": "src/map/assets/castle_stage_5.svg",
+      "sha256": "4c4f61366c7c1b0e5940a3cb36102e6abaad96872158e111ac3f5ed8d3fb092a",
+      "bytes": 3191,
+      "provenance": "城外観5段階（AK独自生成SVG、外部素材不使用）"
+    }
+  ]
+}
