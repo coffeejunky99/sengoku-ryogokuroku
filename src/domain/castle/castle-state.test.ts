@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { CastleId, ClanId, FacilityId } from '../types/ids';
+import type { CastleId, ClanId, FacilityId, GeneralId, TaskId } from '../types/ids';
 
 import { InvalidCastleStateError, validateCastleState, type CastleState } from './castle-state';
 
@@ -24,6 +24,24 @@ describe('CastleState local constraints', () => {
     ['devastation', Infinity],
   ] as const)('rejects %s = %s', (key, value) => {
     expect(() => { validateCastleState({ ...sample, [key]: value }, caps); }).toThrow(new InvalidCastleStateError(key));
+  });
+
+  it.each([
+    ['castleId', { castleId: 'clan_kaizu' as CastleId }],
+    ['ownerClanId', { ownerClanId: 'castle_kaizu' as ClanId }],
+    ['governorGeneralId', { governorGeneralId: 'general_' as GeneralId }],
+    ['facilityIds', { facilityIds: ['市場' as FacilityId] }],
+    ['activeTaskIds', { activeTaskIds: ['general_test' as TaskId] }],
+    ['activeTaskIds', { activeTaskIds: ['task_same' as TaskId, 'task_same' as TaskId] }],
+  ] as const)('rejects malformed or duplicate reference in %s', (field, change) => {
+    expect(() => { validateCastleState({ ...sample, ...change }, caps); }).toThrow(new InvalidCastleStateError(field));
+  });
+
+  it('accepts distinct task references and a correctly shaped governor reference', () => {
+    expect(() => { validateCastleState({
+      ...sample, governorGeneralId: 'general_test' as GeneralId,
+      activeTaskIds: ['task_first' as TaskId, 'task_second' as TaskId],
+    }, caps); }).not.toThrow();
   });
 
   it('rejects occupied slots beyond the castle capacity', () => {

@@ -1,4 +1,4 @@
-import type { CastleId, ClanId, FacilityId, GeneralId, TaskId } from '../types/ids';
+import { hasStableId, type CastleId, type ClanId, type FacilityId, type GeneralId, type TaskId } from '../types/ids';
 
 const STAT_MAX = 100;
 
@@ -37,13 +37,31 @@ function requireRange(field: string, value: number, max = Number.POSITIVE_INFINI
   if (!Number.isFinite(value) || value < 0 || value > max) throw new InvalidCastleStateError(field);
 }
 
-/** Validates local limits only. Governor eligibility needs officer location and allegiance. */
+function requireId(field: string, value: unknown, prefix: string): void {
+  if (!hasStableId(value, prefix)) throw new InvalidCastleStateError(field);
+}
+
+function requireIds(field: string, values: readonly string[], prefix: string): void {
+  if (!Array.isArray(values)) throw new InvalidCastleStateError(field);
+  // Iteration also detects sparse arrays, which array.every would skip.
+  for (const value of values) requireId(field, value, prefix);
+}
+
+/** Validates local limits and reference shape, not existence or governor eligibility. */
 export function validateCastleState(state: CastleState, caps: CastleCapacities): void {
   requireRange('agricultureCapacity', caps.agricultureCapacity);
   requireRange('commerceCapacity', caps.commerceCapacity);
   requireRange('defenseCapacity', caps.defenseCapacity);
   requireRange('facilitySlots', caps.facilitySlots);
   if (!Number.isInteger(caps.facilitySlots)) throw new InvalidCastleStateError('facilitySlots');
+
+  requireId('castleId', state.castleId, 'castle_');
+  requireId('ownerClanId', state.ownerClanId, 'clan_');
+  if (state.governorGeneralId !== null) requireId('governorGeneralId', state.governorGeneralId, 'general_');
+  requireIds('facilityIds', state.facilityIds, 'facility_');
+  requireIds('activeTaskIds', state.activeTaskIds, 'task_');
+  // A normalized task record has one ID; duplicate references must not run it twice.
+  if (new Set(state.activeTaskIds).size !== state.activeTaskIds.length) throw new InvalidCastleStateError('activeTaskIds');
 
   requireRange('population', state.population);
   requireRange('troopCount', state.troopCount);

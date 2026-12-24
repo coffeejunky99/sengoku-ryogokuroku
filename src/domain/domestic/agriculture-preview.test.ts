@@ -47,6 +47,9 @@ describe('invalid Kaizu state in order estimates and starts', () => {
   it.each([
     ['an out-of-bounds castle stat', { ...castle, agriculture: caps.agricultureCapacity + 1 }, caps],
     ['invalid facility capacity', castle, { ...caps, facilitySlots: 0.5 }],
+    ['invalid owner reference', { ...castle, ownerClanId: 'castle_kaizu' as ClanId }, caps],
+    ['invalid governor reference', { ...castle, governorGeneralId: 'general_' as GeneralId }, caps],
+
   ])('rejects %s consistently for both orders', (_reason, input, capacities) => {
     const request = {
       id: 'task_new' as TaskId,
