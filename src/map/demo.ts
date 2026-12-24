@@ -54,10 +54,20 @@ if (legendEl && legendToggle) {
   foot.className = "note";
   foot.textContent = "領地色面は最寄り城による試作表示です。海岸線：Natural Earth（パブリックドメイン）、標高：国土地理院 標高タイルを編集・加工。";
   legendEl.append(foot);
-  legendToggle.addEventListener("click", () => {
-    const open = legendEl.classList.toggle("open");
+  const setLegendOpen = (open: boolean) => {
+    legendEl.classList.toggle("open", open);
     document.body.classList.toggle("legend-open", open);
     legendToggle.setAttribute("aria-expanded", String(open));
+  };
+  legendToggle.addEventListener("click", () => {
+    setLegendOpen(!legendEl.classList.contains("open"));
+  });
+  // Keyboard parity with the CJ integrated build: Escape closes the legend
+  // and returns focus to its toggle; map selection/camera are untouched.
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.repeat || !legendEl.classList.contains("open")) return;
+    setLegendOpen(false);
+    legendToggle.focus();
   });
 }
 
@@ -65,6 +75,15 @@ class MapDemoScene extends Phaser.Scene {
   private mapRenderer: TileMapRenderer | undefined;
   constructor() { super("map-demo"); }
   preload(): void {
+    // Castle art is decoration over flags/names/selection: if an SVG fails
+    // to load, say so in the panel and keep the map usable instead of
+    // leaving a silent missing texture (parity with CJ integrated build).
+    let warned = false;
+    this.load.on("loaderror", (file: Phaser.Loader.File) => {
+      if (warned || errors.length || !file.key.startsWith("castle_stage_")) return;
+      warned = true;
+      show("<b>城画像の一部を読み込めませんでした</b><br>旗・城名・城タップはそのまま使えます。再読み込みしても直らない場合は、この文面をそのまま報告してください。");
+    });
     [stage1, stage2, stage3, stage4, stage5].forEach((url, i) =>
       this.load.svg(`castle_stage_${String(i + 1)}`, url, { width: 100, height: 100 }));
   }

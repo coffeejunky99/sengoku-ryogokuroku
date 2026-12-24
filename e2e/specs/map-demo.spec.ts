@@ -122,9 +122,39 @@ test('map demo boots landscape, zoom buttons work, close castles tap correctly',
   }
   await page.locator('#legend-toggle').click();
   await expect(page.locator('#legend')).toBeHidden();
+  // Escape closes the legend (keyboard parity with CJ integrated build),
+  // returns focus to the toggle, and leaves the selection untouched.
+  await page.locator('#legend-toggle').click();
+  await expect(page.locator('#legend')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#legend')).toBeHidden();
+  await expect(page.locator('#legend-toggle')).toBeFocused();
+  await expect(page.locator('#legend-toggle')).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#panel')).toContainText('海津城');
   // Zoom buttons are HTML too: using them must not change selection.
   await page.locator('#zoom-in').click();
   await page.locator('#zoom-out').click();
   await page.locator('#zoom-reset').click();
+  await expect(page.locator('#panel')).toContainText('海津城');
+});
+
+// Castle SVG failure must not blank the fallback demo: the panel explains
+// the missing art while flags/names/selection keep working.
+test('map demo warns and stays usable when castle SVGs fail to load', async ({ page }) => {
+  await page.route('**/castle_stage_*.svg*', (route) => route.abort());
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto('/map-demo.html');
+  await page.waitForFunction(
+    () => (window as unknown as { __mapDemoReady?: boolean }).__mapDemoReady === true,
+  );
+  await expect(page.locator('#panel')).toContainText('城画像の一部を読み込めませんでした');
+  await expect(page.locator('canvas')).toBeVisible();
+  const pos = await page.evaluate(() =>
+    (window as unknown as {
+      __mapDemoCastleClientPos?: (i: string) => { x: number; y: number } | undefined;
+    }).__mapDemoCastleClientPos?.('castle_kaizu'),
+  );
+  expect(pos).toBeDefined();
+  if (pos) await page.mouse.click(pos.x, pos.y);
   await expect(page.locator('#panel')).toContainText('海津城');
 });
