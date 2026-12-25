@@ -47,11 +47,15 @@ test('map demo boots landscape, zoom buttons work, close castles tap correctly',
 
   const zoom = () =>
     page.evaluate(() => (window as unknown as { __mapDemoZoom?: number }).__mapDemoZoom ?? 0);
+  // Resize is async (CJ 2026-12-25): wait until the fit zoom for the
+  // restored 844x390 viewport is published before reading it, instead of
+  // racing the stale 568x320 value. Test-only wait; runtime unchanged.
+  await expect.poll(zoom).toBeCloseTo(390 / 1856, 5);
   const initial = await zoom();
   await page.locator('#zoom-in').click();
   expect(await zoom()).toBeGreaterThan(initial);
   await page.locator('#zoom-reset').click();
-  expect(await zoom()).toBeCloseTo(initial, 5);
+  await expect.poll(zoom).toBeCloseTo(initial, 5);
 
   // Regression (CJ reproduction 2026-12-23): at wide zoom the >=48px hit
   // squares of Kaizu/Katsurao overlap; tapping Kaizu centre must select

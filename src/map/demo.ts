@@ -7,6 +7,7 @@ import stage2 from "./assets/castle_stage_2.svg?url&no-inline";
 import stage3 from "./assets/castle_stage_3.svg?url&no-inline";
 import stage4 from "./assets/castle_stage_4.svg?url&no-inline";
 import stage5 from "./assets/castle_stage_5.svg?url&no-inline";
+import { centredCameraBounds } from "./camera-bounds";
 import mapJson from "./data/tile-map.v3.json";
 import { clanLegendEntries, terrainLegendEntries, validateTileMap, type LegendEntry, type TileMapData } from "./tile-map";
 import { TileMapRenderer } from "./TileMapRenderer";
@@ -112,8 +113,17 @@ class MapDemoScene extends Phaser.Scene {
     // the initial view is never stuck in a corner at a stale canvas size.
     let interacted = false;
     const fitZoom = () => Math.min(this.scale.width / data.logicalWidth, this.scale.height / data.logicalHeight);
+    // Centre the map when the view is larger than it (CJ prototype
+    // 2026-12-25): pad camera bounds equally on the larger axis only,
+    // so wide screens do not leave the map stuck to the left edge.
+    const updateBounds = () => {
+      const b = centredCameraBounds(
+        data.logicalWidth, data.logicalHeight, this.scale.width, this.scale.height, cam.zoom);
+      cam.setBounds(b.x, b.y, b.width, b.height);
+    };
     const fitAndCentre = () => {
       cam.setZoom(fitZoom());
+      updateBounds();
       cam.centerOn(data.logicalWidth / 2, data.logicalHeight / 2);
       this.mapRenderer?.setZoom(cam.zoom);
       (window as unknown as { __mapDemoZoom?: number }).__mapDemoZoom = cam.zoom;
@@ -147,10 +157,11 @@ class MapDemoScene extends Phaser.Scene {
       if (anchor) {
         const before = cam.getWorldPoint(anchor.x, anchor.y);
         cam.setZoom(clamped);
+        updateBounds();
         const after = cam.getWorldPoint(anchor.x, anchor.y);
         cam.scrollX += before.x - after.x;
         cam.scrollY += before.y - after.y;
-      } else cam.setZoom(clamped);
+      } else { cam.setZoom(clamped); updateBounds(); }
       this.mapRenderer?.setZoom(cam.zoom);
       (window as unknown as { __mapDemoZoom?: number }).__mapDemoZoom = cam.zoom;
     };
@@ -186,7 +197,7 @@ class MapDemoScene extends Phaser.Scene {
     });
     this.input.on("wheel", (p: Phaser.Input.Pointer, _o: unknown, _dx: number, dy: number) =>
       { if (onCanvas(p)) applyZoom(cam.zoom * (dy > 0 ? 0.9 : 1.1), p); });
-    this.scale.on("resize", () => { if (!interacted) fitAndCentre(); else this.mapRenderer?.setZoom(cam.zoom); });
+    this.scale.on("resize", () => { if (!interacted) fitAndCentre(); else { updateBounds(); this.mapRenderer?.setZoom(cam.zoom); } });
   }
 }
 
