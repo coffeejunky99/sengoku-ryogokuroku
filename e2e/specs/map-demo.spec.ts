@@ -273,3 +273,81 @@ test('map demo 568x320 mouse clicks switch Kaizu/Katsurao at fit zoom', async ({
   await clickCastle('castle_katsurao');
   await clickCastle('castle_kaizu');
 });
+
+// Four device classes, landscape-first (user instruction 2026-12-25 08:20,
+// CJ 08:15 frame): smartphone 568x320/844x390 are covered above; this adds
+// tablet 1024x768 (touch), laptop 1366x768 and desktop 1920x1080 (mouse)
+// for the standalone fallback demo. Representative viewports only, not a
+// minimum spec or a real-device result. CJ verified the integrated v16 at
+// these sizes; the standalone demo still needs the same pass, so AK env
+// (no chromium_headless_shell) leaves execution to CJ.
+const LANDSCAPE_DEVICES = [
+  { label: 'tablet 1024x768 touch', width: 1024, height: 768, touch: true },
+  { label: 'laptop 1366x768 mouse', width: 1366, height: 768, touch: false },
+  { label: 'desktop 1920x1080 mouse', width: 1920, height: 1080, touch: false },
+] as const;
+
+for (const device of LANDSCAPE_DEVICES) {
+  test(`map demo landscape ${device.label}: no overlap, castle taps switch`, async ({ browser }) => {
+    const context = await browser.newContext({
+      viewport: { width: device.width, height: device.height },
+      hasTouch: device.touch,
+      isMobile: device.touch,
+    });
+    const page = await context.newPage();
+    await page.goto('/map-demo.html');
+    await page.waitForFunction(
+      () => (window as unknown as { __mapDemoReady?: boolean }).__mapDemoReady === true,
+    );
+    await expect(page.locator('canvas')).toBeVisible();
+    await expect(page.locator('#rotate-hint')).toBeHidden();
+    // No horizontal page overflow at any device class.
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+    // Legend opens clear of the bottom panel and the zoom column.
+    await page.locator('#legend-toggle').click();
+    await expect(page.locator('#legend')).toBeVisible();
+    const legendBox = await page.locator('#legend').boundingBox();
+    const panelBox = await page.locator('#panel').boundingBox();
+    const zoomBox = await page.locator('#zoom-controls').boundingBox();
+    expect(legendBox).not.toBeNull();
+    expect(panelBox).not.toBeNull();
+    expect(zoomBox).not.toBeNull();
+    if (legendBox && panelBox && zoomBox) {
+      expect(legendBox.y + legendBox.height).toBeLessThanOrEqual(panelBox.y);
+      expect(legendBox.x + legendBox.width).toBeLessThanOrEqual(zoomBox.x);
+    }
+    await page.locator('#legend-toggle').click();
+    await expect(page.locator('#legend')).toBeHidden();
+    // Castle selection switches both ways with the device input method.
+    const tapCastle = async (id: string) => {
+      await page.evaluate(
+        () => new Promise<void>((r) => { requestAnimationFrame(() => { requestAnimationFrame(() => { r(); }); }); }),
+      );
+      const pos = await page.evaluate(
+        (castleId) =>
+          (window as unknown as {
+            __mapDemoCastleClientPos?: (i: string) => { x: number; y: number } | undefined;
+          }).__mapDemoCastleClientPos?.(castleId),
+        id,
+      );
+      expect(pos).toBeDefined();
+      if (pos && device.touch) await page.touchscreen.tap(pos.x, pos.y);
+      if (pos && !device.touch) await page.mouse.click(pos.x, pos.y);
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () => (window as unknown as { __mapDemoSelected?: string }).__mapDemoSelected,
+          ),
+        )
+        .toBe(id);
+    };
+    await tapCastle('castle_kaizu');
+    await expect(page.locator('#panel')).toContainText('海津城');
+    await tapCastle('castle_katsurao');
+    await expect(page.locator('#panel')).toContainText('葛尾城');
+    await context.close();
+  });
+}
