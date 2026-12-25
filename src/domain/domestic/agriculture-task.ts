@@ -1,20 +1,15 @@
 import kaizuPilot from '../../data/pilots/kaizu-agriculture.json';
 import { validateCastleState, type CastleCapacities, type CastleState } from '../castle/castle-state';
 import type { GameDate } from '../time/game-date';
-import { hasStableId, type CastleId, type GeneralId, type TaskId } from '../types/ids';
+import { hasStableId, type GeneralId, type TaskId } from '../types/ids';
 
 import { maximumAgricultureGain, previewAgriculture, type AgriculturePilot, type AgriculturePreview } from './agriculture-preview';
+import type { DomesticTaskState } from './domestic-task-state';
 import { isKaizuTaskReady } from './kaizu-task-guard';
 import { createTaskDates } from './task-dates';
 
-export interface AgricultureTask {
-  readonly id: TaskId;
+export interface AgricultureTask extends DomesticTaskState {
   readonly type: 'develop_agriculture';
-  readonly castleId: CastleId;
-  readonly assignedGeneralId: GeneralId;
-  readonly startedAt: GameDate;
-  readonly completesAt: GameDate;
-  readonly cost: number;
   readonly plannedGain: number;
   readonly status: 'active' | 'completed';
 }

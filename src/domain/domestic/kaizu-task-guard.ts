@@ -1,7 +1,7 @@
 import type { CastleState } from '../castle/castle-state';
 import { compareGameDates, type GameDate } from '../time/game-date';
-import { hasStableId } from '../types/ids';
 
+import { isDomesticTaskState } from './domestic-task-state';
 import { createTaskDates } from './task-dates';
 
 interface ActiveTaskReference {
@@ -28,9 +28,8 @@ export function isKaizuTaskReady(
   castle: CastleState, task: ActiveTaskReference, today: GameDate,
   profile: CompletionProfile, expectedType: string, maximumGain: number,
 ): boolean {
-  if (castle.castleId !== profile.castleId || task.castleId !== castle.castleId ||
+  if (!isDomesticTaskState(task) || castle.castleId !== profile.castleId || task.castleId !== castle.castleId ||
       task.type !== expectedType || task.status !== 'active' ||
-      !hasStableId(task.id, 'task_') || !hasStableId(task.assignedGeneralId, 'general_') ||
       castle.activeTaskIds.length !== 1 || castle.activeTaskIds[0] !== task.id ||
       task.cost !== profile.cost || !Number.isFinite(task.plannedGain) ||
       task.plannedGain <= 0 || task.plannedGain > maximumGain) return false;

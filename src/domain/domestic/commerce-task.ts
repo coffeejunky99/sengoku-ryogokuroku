@@ -1,19 +1,14 @@
 import pilot from '../../data/pilots/kaizu-commerce.json';
 import { InvalidCastleStateError, validateCastleState, type CastleCapacities, type CastleState } from '../castle/castle-state';
 import type { GameDate } from '../time/game-date';
-import { hasStableId, type CastleId, type GeneralId, type TaskId } from '../types/ids';
+import { hasStableId, type GeneralId, type TaskId } from '../types/ids';
 
+import type { DomesticTaskState } from './domestic-task-state';
 import { isKaizuTaskReady } from './kaizu-task-guard';
 import { createTaskDates } from './task-dates';
 
-export interface CommerceTask {
-  readonly id: TaskId;
+export interface CommerceTask extends DomesticTaskState {
   readonly type: 'promote_commerce';
-  readonly castleId: CastleId;
-  readonly assignedGeneralId: GeneralId;
-  readonly startedAt: GameDate;
-  readonly completesAt: GameDate;
-  readonly cost: number;
   readonly plannedGain: number;
   readonly status: 'active' | 'completed';
 }
