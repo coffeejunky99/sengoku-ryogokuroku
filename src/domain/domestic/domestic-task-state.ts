@@ -59,3 +59,20 @@ export function isDomesticTaskRecord(value: unknown): value is Readonly<Record<T
   return isRecord(value) && Object.entries(value).every(([key, task]) =>
     hasStableId(key, 'task_') && isDomesticTaskState(task) && task.id === key);
 }
+
+/** Data design §§9,16,19: verify the forward link between a castle's
+ * listed order IDs and the normalized task record. This is a structural
+ * boundary, not a decision about queued/active lifecycle or slot limits. */
+export function hasValidCastleTaskReferences(castle: unknown, tasks: unknown): boolean {
+  if (!isRecord(castle) || !Object.hasOwn(castle, 'castleId') ||
+      !Object.hasOwn(castle, 'activeTaskIds') || !hasStableId(castle.castleId, 'castle_') ||
+      !Array.isArray(castle.activeTaskIds) || !isRecord(tasks) || !isDomesticTaskRecord(tasks)) return false;
+  const seen = new Set<string>();
+  for (const id of castle.activeTaskIds) {
+    if (!hasStableId(id, 'task_') || seen.has(id) || !Object.hasOwn(tasks, id)) return false;
+    const task: unknown = Reflect.get(tasks, id);
+    if (!isDomesticTaskState(task) || task.castleId !== castle.castleId) return false;
+    seen.add(id);
+  }
+  return true;
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { DOMESTIC_TASK_STATUSES, DOMESTIC_TASK_TYPES, isDomesticTaskRecord, isDomesticTaskState } from './domestic-task-state';
+import { DOMESTIC_TASK_STATUSES, DOMESTIC_TASK_TYPES, hasValidCastleTaskReferences, isDomesticTaskRecord, isDomesticTaskState } from './domestic-task-state';
 
 const task = Object.freeze({
   id: 'task_fixture', type: 'relief', castleId: 'castle_fixture', assignedGeneralId: 'general_fixture',
@@ -55,5 +55,42 @@ describe('shared domestic task record schema (no gameplay rules)', () => {
     expect(isDomesticTaskRecord([task])).toBe(false);
     expect(isDomesticTaskRecord(new Date())).toBe(false);
     expect(isDomesticTaskRecord(Object.create({ task_fixture: task }))).toBe(false);
+  });
+});
+
+describe('forward castle to normalized task references', () => {
+  const castle = Object.freeze({ castleId: 'castle_fixture', activeTaskIds: Object.freeze(['task_fixture']) });
+  const record = Object.freeze({ task_fixture: task });
+  it('accepts exact existing links without editing either input', () => {
+    expect(hasValidCastleTaskReferences(castle, record)).toBe(true);
+    expect(castle.activeTaskIds).toEqual(['task_fixture']);
+    expect(record.task_fixture).toBe(task);
+  });
+  it('allows empty lists and unrelated valid tasks; it does not decide reverse linkage or lifecycle', () => {
+    expect(hasValidCastleTaskReferences({ ...castle, activeTaskIds: [] }, {})).toBe(true);
+    expect(hasValidCastleTaskReferences({ ...castle, activeTaskIds: [] }, record)).toBe(true);
+    for (const status of DOMESTIC_TASK_STATUSES) {
+      expect(hasValidCastleTaskReferences(castle, { task_fixture: { ...task, status } })).toBe(true);
+    }
+  });
+  it('allows multiple distinct links at the schema boundary, not as pilot command permission', () => {
+    expect(hasValidCastleTaskReferences({ ...castle, activeTaskIds: ['task_fixture', 'task_other'] },
+      { ...record, task_other: { ...task, id: 'task_other' } })).toBe(true);
+  });
+  it.each([
+    { ...castle, castleId: 'castle_other' }, { ...castle, castleId: 'task_fixture' },
+    { ...castle, activeTaskIds: ['task_missing'] }, { ...castle, activeTaskIds: ['task_fixture', 'task_fixture'] },
+    { ...castle, activeTaskIds: ['castle_fixture'] }, { ...castle, activeTaskIds: [undefined] },
+    { ...castle, activeTaskIds: Array(1) }, { ...castle, activeTaskIds: 'task_fixture' },
+    { castleId: castle.castleId }, null, Object.create(castle),
+  ])('rejects invalid or unmatched castle references %o', value => {
+    expect(hasValidCastleTaskReferences(value, record)).toBe(false);
+  });
+  it.each([
+    {}, { task_fixture: { ...task, castleId: 'castle_other' } }, { task_other: task },
+    { task_fixture: { ...task, cost: -1 } }, { ...record, task_other: task },
+    Object.create(record), null, [task],
+  ])('rejects absent or malformed normalized order record %o', value => {
+    expect(hasValidCastleTaskReferences(castle, value)).toBe(false);
   });
 });
