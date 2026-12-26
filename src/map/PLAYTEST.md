@@ -27,10 +27,10 @@ CJ設定のMVP受入条件（2026-12-23 09:14 Handoff共有）：地図閲覧だ
 ## 凍結手順（12/26中）
 
 - [x] CJと受け渡し方法を確定（2026-12-23 CJ確定：trial-review ZIP方式、上記）
-- [ ] 試遊ブランチを凍結し、コミットハッシュをHandoffに記録
-- [ ] `npm ci` → lint / `tsc -b` / vitest / `vite build` 全合格を再確認（凍結前チェック最新 2026-12-25 13:45枠：AK環境でlint/typecheck・vitest・buildを再実施（結果はHandoff MAP-46）。CJ 13:15枠は中央配置修正565103dを別cloneでlint/typecheck・Vitest390/38・build・実Chromium E2E14/14・CDPタッチ3/3合格と独立検証。e2e実行自体はAK環境不可。凍結時に再実施し、素材台帳ハッシュとも照合）
+- [x] 試遊ブランチを凍結し、コミットハッシュをHandoffに記録（CJ 12/26 00:15枠で固定完了：統合v16ソース0b466693・tree628478d・ZIP SHA256 dbc5e875014c32b9f55c501ebfce24d07fba6bdf96d4a12399a20f6ee5dfcf64、CRC一致をCJが各枠で再確認。AK枝 feat/ak-map-module リモート532d839不変。中央配置565103dは固定v16・単体予備87ca0b8へ未取り込みで試遊後候補）
+- [x] `npm ci` → lint / `tsc -b` / vitest / `vite build` 全合格を再確認（AK単体版は12/26 05:45枠で再実施しlint/typecheckクリーン・Vitest 354/38・build成功、Handoff MAP-58。CJ側は固定v16元ZIPのSHA256・CRC一致を06:15枠まで確認。e2e実行自体はAK環境不可のまま）
 - [x] `npm run test:e2e`（map-demo.spec.ts）を実行できる環境で実行：CJ 2026-12-24 23:15枠がリモート6371d65を実cloneしPC・スマホ相当Chromium全4/4合格、別途タッチ模擬（touchscreen.tap 海津→葛尾→海津、回転・凡例・Escape・拡縮・城SVG遮断）通常/遮断2/2、外部要求0・画面例外0・storage0を確認。AK環境はchromium_headless_shell未導入で実行不可のまま。凍結時に候補が変わった場合はCJ側で再実行
-- [ ] 起動手順（所要時間・失敗時の代替手順）をユーザーへ渡せる形で用意
+- [x] 起動手順（所要時間・失敗時の代替手順）をユーザーへ渡せる形で用意し配布済み（CJ 12/26 08:20 JSTに固定v16 ZIPと本人用確認シートを本人の私的ChatGPTへ添付送信、受理と2添付表示を読み戻し確認。初見2分・確認5分、MacでZIP展開→START.command→Chrome・横画面、終了Ctrl+C、警告やPython不明時は設定変更せず画面で確認。本人による受領確認・実機試遊は未実施、12/27試遊予定維持）
 
 ## 12/27受入チェック（CJ確定 2026-12-23 23:15枠、H-20261218-SENGOKU-01）
 
