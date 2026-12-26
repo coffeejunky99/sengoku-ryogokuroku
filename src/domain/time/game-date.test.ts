@@ -82,6 +82,32 @@ describe('domestic task calendar operations', () => {
     expect(() => addDay(end)).toThrow(InvalidGameDateError);
   });
 
+  it('matches the existing single-day calendar through centuries and leap days', () => {
+    const dates = [createGameDate(1599, 11, 22), createGameDate(1899, 11, 22),
+      createGameDate(1999, 11, 22), createGameDate(1, 1, 1)];
+    for (const start of dates) {
+      let expected = start;
+      for (let days = 1; days <= 500; days += 1) {
+        expected = addDay(expected);
+        if (days % 17 === 0 || days === 500) expect(addGameDays(start, days)).toEqual(expected);
+      }
+    }
+  });
+
+  it('advances a very large exact duration by whole 400-year cycles', () => {
+    const cycles = 10_000_000_000;
+    const start = createGameDate(1600, 2, 29);
+    expect(addGameDays(start, cycles * 146097)).toEqual(createGameDate(1600 + cycles * 400, 2, 29));
+    expect(addGameDays(start, cycles * 146097 + 1)).toEqual(createGameDate(1600 + cycles * 400, 3, 1));
+  });
+
+  it('keeps exact high years and rejects an overflow without iterating the duration', () => {
+    const max = Number.MAX_SAFE_INTEGER;
+    expect(addGameDays(createGameDate(max - 400, 12, 31), 146097)).toEqual(createGameDate(max, 12, 31));
+    expect(() => addGameDays(createGameDate(max - 400, 12, 31), 146098)).toThrow(InvalidGameDateError);
+    expect(() => addGameDays(createGameDate(max, 12, 31), Number.MAX_SAFE_INTEGER)).toThrow(InvalidGameDateError);
+  });
+
   it('rejects invalid dates even if a duration is zero or a comparison could short-circuit', () => {
     const invalid = { year: 1561, month: 9, day: 31 };
     expect(() => addGameDays(invalid, 0)).toThrow(InvalidGameDateError);

@@ -83,9 +83,38 @@ export function addGameDays(date: GameDate, days: number): GameDate {
   if (!Number.isSafeInteger(days) || days < 0) {
     throw new InvalidGameDateError('days must be a non-negative safe integer.');
   }
-  let result = createGameDate(date.year, date.month, date.day);
-  for (let elapsed = 0; elapsed < days; elapsed += 1) result = addDay(result);
-  return result;
+  const start = createGameDate(date.year, date.month, date.day);
+  // Convert to an exact ordinal first. The entire safe-integer year range
+  // has more days than Number can represent; BigInt prevents rounding.
+  const before = BigInt(start.year) - 1n;
+  let ordinal = before * 365n + before / 4n - before / 100n + before / 400n;
+  for (let month = 1; month < start.month; month += 1) {
+    ordinal += BigInt(getDaysInMonth(start.year, month));
+  }
+  ordinal += BigInt(start.day - 1) + BigInt(days);
+
+  // A Gregorian 400-year cycle is exactly 146,097 days. Decompose the
+  // ordinal into whole cycles; only the remainder requires iteration.
+  // This bounds work independently of the supplied duration.
+  const cycleDays = 146097n;
+  const maxYear = BigInt(Number.MAX_SAFE_INTEGER);
+  let year = ordinal / cycleDays * 400n + 1n;
+  let remainder = ordinal % cycleDays;
+  if (year > maxYear) throw new InvalidGameDateError('Completion year exceeds the safe integer range.');
+  let yearLength = BigInt(isLeapYear(Number(year)) ? 366 : 365);
+  while (remainder >= yearLength) {
+    remainder -= yearLength;
+    year += 1n;
+    if (year > maxYear) throw new InvalidGameDateError('Completion year exceeds the safe integer range.');
+    yearLength = BigInt(isLeapYear(Number(year)) ? 366 : 365);
+  }
+  const exactYear = Number(year);
+  let month = 1;
+  while (remainder >= BigInt(getDaysInMonth(exactYear, month))) {
+    remainder -= BigInt(getDaysInMonth(exactYear, month));
+    month += 1;
+  }
+  return createGameDate(exactYear, month, Number(remainder) + 1);
 }
 
 function getDaysInMonth(year: number, month: number): number {
