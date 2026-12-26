@@ -93,4 +93,28 @@ describe('PhaserGame', () => {
     expect(phaserGameMocks.destroy).toHaveBeenCalledTimes(2);
     expect(resizeObserverMocks.disconnect).toHaveBeenCalledTimes(2);
   });
+  it('keeps the canvas and tracks window resizing if ResizeObserver is unavailable', () => {
+    vi.stubGlobal('ResizeObserver', undefined);
+    const bridge = createGameBridge();
+    const listener = vi.fn();
+    bridge.subscribe('viewport-resized', listener);
+    const payload = createMapRenderDto(loadMapDefinition());
+    const { unmount } = render(<PhaserGame bridge={bridge} mapRenderDto={payload} />);
+    const container = screen.getByTestId('phaser-container');
+    expect(container.querySelectorAll('canvas')).toHaveLength(1);
+    expect(container).not.toHaveAttribute('role', 'alert');
+    Object.defineProperties(container, {
+      clientWidth: { value: 844, configurable: true },
+      clientHeight: { value: 390, configurable: true },
+    });
+    window.dispatchEvent(new Event('resize'));
+    expect(phaserGameMocks.resize).toHaveBeenLastCalledWith(844, 390);
+    expect(listener).toHaveBeenLastCalledWith({ type: 'viewport-resized', width: 844, height: 390 });
+    unmount();
+    const calls = phaserGameMocks.resize.mock.calls.length;
+    window.dispatchEvent(new Event('resize'));
+    expect(phaserGameMocks.resize).toHaveBeenCalledTimes(calls);
+    expect(phaserGameMocks.destroy).toHaveBeenCalledOnce();
+  });
+
 });

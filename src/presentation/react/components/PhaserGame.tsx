@@ -36,11 +36,18 @@ export function PhaserGame({ bridge, mapRenderDto }: PhaserGameProps) {
       bridge.emit({ type: 'viewport-resized', width, height });
     };
     resize();
-    const resizeObserver = new ResizeObserver(resize);
-    resizeObserver.observe(container);
+    const resizeObserver = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(resize);
+    if (resizeObserver) {
+      resizeObserver.observe(container);
+    } else {
+      window.addEventListener('resize', resize);
+    }
 
     return () => {
-      resizeObserver.disconnect();
+      resizeObserver?.disconnect();
+      if (!resizeObserver) {
+        window.removeEventListener('resize', resize);
+      }
       game.destroy(true);
       // Phaser defers destruction, but StrictMode recreates the game before the next frame.
       game.canvas.remove();
