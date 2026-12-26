@@ -4,6 +4,7 @@ import { validateCastleState, type CastleCapacities, type CastleState } from '..
 import { isPossibleActiveAgricultureGain, maximumAgricultureGain } from '../../domain/domestic/agriculture-preview';
 import type { AgricultureTask } from '../../domain/domestic/agriculture-task';
 import { calculateKaizuCommerceGain, supportsKaizuCommerceConfiguration, type CommerceTask } from '../../domain/domestic/commerce-task';
+import { hasValidCastleTaskReferences } from '../../domain/domestic/domestic-task-state';
 import type { KaizuLedger } from '../../domain/domestic/kaizu-monthly-credit';
 import { addGameDays, compareGameDates, createGameDate, type GameDate } from '../../domain/time/game-date';
 import { SIMULATION_TICKS_PER_GAME_DAY } from '../../domain/time/simulation-constants';
@@ -69,6 +70,9 @@ export function readKaizuCheckpoint(wire: string): KaizuCheckpoint {
     const finalStat = task.type === 'develop_agriculture' ? castle.agriculture : castle.commerce;
     if (finalStat < task.plannedGain) return invalid();
   }
+  // Project the trial's single order into the shared normalized reference
+  // contract without changing the existing checkpoint wire or pilot slot policy.
+  if (!hasValidCastleTaskReferences(castle, task ? { [task.id]: task } : {})) return invalid();
   if (!task || task.status === 'completed') {
     if (castle.activeTaskIds.length !== 0) return invalid();
   } else if (castle.activeTaskIds.length !== 1 || castle.activeTaskIds[0] !== task.id) return invalid();

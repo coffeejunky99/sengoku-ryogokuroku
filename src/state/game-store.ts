@@ -13,7 +13,6 @@ import { creditKaizuMonth, type KaizuLedger } from '../domain/domestic/kaizu-mon
 import type { AutoPauseReason } from '../domain/time/auto-pause';
 import { addDay, type GameDate } from '../domain/time/game-date';
 import type { TimeScale } from '../domain/time/time-scale';
-import { hasStableId } from '../domain/types/ids';
 import type { MapDefinition } from '../domain/types/map-definition';
 import { loadMapDefinition } from '../infrastructure/data/load-map-definition';
 
@@ -87,18 +86,17 @@ export const useGameStore = create<GameStateStore>((set, get) => {
     initializeKaizuAgriculture: (castle, capacities, treasury) => {
       if (get().kaizuAgriculture || castle.castleId !== kaizuAgriculture.castleId ||
           capacities.commerceCapacity !== kaizuCommerce.commerceCapacity ||
-          castle.activeTaskIds.length > 0 || !Number.isFinite(treasury) || treasury < 0) return false;
-      // A trial must use identifiers that can survive a checkpoint round trip.
-      const facilityIds = [...castle.facilityIds];
-      if (!hasStableId(castle.ownerClanId, 'clan_') ||
-          (castle.governorGeneralId !== null && !hasStableId(castle.governorGeneralId, 'general_')) ||
-          !facilityIds.every((id) => hasStableId(id, 'facility_'))) return false;
+          !Number.isFinite(treasury) || treasury < 0) return false;
+      // Validate reference arrays before reading their lengths or copying them.
+      // A malformed scenario seed must not throw or partially initialize the trial.
       try {
         validateCastleState(castle, capacities);
       } catch (error) {
         if (error instanceof InvalidCastleStateError) return false;
         throw error;
       }
+      if (castle.activeTaskIds.length > 0) return false;
+      const facilityIds = [...castle.facilityIds];
       set({
         kaizuAgriculture: {
           castle: { ...castle, facilityIds, activeTaskIds: [] },

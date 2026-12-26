@@ -247,6 +247,27 @@ describe('Kaizu agriculture game clock integration', () => {
     expect(game().orderKaizuCommerce(order)).toBe(false);
   });
 
+  it('rejects malformed reference arrays before reading or copying them', () => {
+    game().setTimeScale(1);
+    game().advanceTime(SIMULATION_STEP_MS);
+    const before = game();
+    const sparseFacilities = new Array<CastleState['facilityIds'][number]>(1);
+    for (const fields of [
+      { facilityIds: null }, { facilityIds: 'facility_market' },
+      { activeTaskIds: null }, { activeTaskIds: '' },
+      { facilityIds: sparseFacilities },
+    ]) {
+      // This fixture deliberately crosses the runtime data boundary, not the typed API.
+      const untrusted = { ...castle, ...fields } as unknown as CastleState;
+      expect(game().initializeKaizuAgriculture(untrusted, caps, 240)).toBe(false);
+      expect(game()).toBe(before);
+      expect(game().exportKaizuCheckpoint()).toBeNull();
+    }
+    expect(game().initializeKaizuAgriculture(castle, caps, 240)).toBe(true);
+    expect(game().pendingSimulationTicks).toBe(before.pendingSimulationTicks);
+    expect(game().timeScale).toBe(before.timeScale);
+  });
+
   it('rejects invalid trial seed values without touching the clock or occupying the trial slot', () => {
     game().setTimeScale(1);
     game().advanceTime(SIMULATION_STEP_MS);

@@ -59,6 +59,24 @@ describe('Phase04 Kaizu trial checkpoint', () => {
     expect(() => serializeKaizuCheckpoint({ ...before, pendingTicks: 4 })).toThrow();
   });
 
+  it('rejects missing, mismatched, and duplicate active references without changing the wire schema', () => {
+    const { ok, ...before } = beforeBoundary();
+    expect(ok).toBe(true);
+    const wire = serializeKaizuCheckpoint(before);
+    expect(readKaizuCheckpoint(wire)).toEqual(before);
+    for (const activeTaskIds of [
+      [], ['task_unrelated' as TaskId], [before.task.id, before.task.id],
+    ]) {
+      expect(() => serializeKaizuCheckpoint({
+        ...before, castle: { ...before.castle, activeTaskIds },
+      })).toThrow();
+    }
+    expect(() => readKaizuCheckpoint(wire.replace(
+      '"type":"promote_commerce","castleId":"castle_kaizu"',
+      '"type":"promote_commerce","castleId":"castle_kofu"',
+    ))).toThrow();
+  });
+
   it('rejects a changed active commerce gain and allows the exact capped gain', () => {
     const { ok, ...before } = beforeBoundary();
     expect(ok).toBe(true);
