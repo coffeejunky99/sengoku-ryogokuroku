@@ -109,6 +109,31 @@ describe('SimulationClock', () => {
     expect(clock.accumulatorMs).toBe(0);
   });
 
+  it.each([Number.MAX_VALUE, Number.MAX_SAFE_INTEGER])(
+    'rejects unrepresentable scaled delta %s without losing the prior remainder',
+    (delta) => {
+      const clock = new SimulationClock(4);
+      expect(clock.update(50)).toBe(0);
+      expect(() => clock.update(delta)).toThrow(RangeError);
+      expect(clock.accumulatorMs).toBe(200);
+      expect(clock.update(12.5)).toBe(1);
+      expect(clock.accumulatorMs).toBe(0);
+    },
+  );
+
+  it.each([-1, 3, Number.NaN, Number.POSITIVE_INFINITY])(
+    'rejects invalid runtime time scale %s without changing accumulated work',
+    (value) => {
+      const invalid = value as 0 | 1 | 2 | 4;
+      expect(() => new SimulationClock(invalid)).toThrow(RangeError);
+      const clock = new SimulationClock(1);
+      expect(clock.update(200)).toBe(0);
+      expect(() => { clock.setTimeScale(invalid); }).toThrow(RangeError);
+      expect(clock.timeScale).toBe(1);
+      expect(clock.update(50)).toBe(1);
+    },
+  );
+
   it.each([-1, Number.NaN, Number.POSITIVE_INFINITY])('rejects invalid delta %s', (deltaMs) => {
     const clock = new SimulationClock(1);
 

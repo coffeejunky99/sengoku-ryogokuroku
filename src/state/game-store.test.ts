@@ -59,6 +59,18 @@ describe('game store time state', () => {
     expect(useGameStore.getState().pendingSimulationTicks).toBe(0);
   });
 
+  it('rejects an unrepresentable frame and retains the valid pre-frame state', () => {
+    const store = useGameStore.getState();
+    store.setTimeScale(4);
+    store.advanceTime(50);
+    const before = useGameStore.getState();
+    expect(() => { store.advanceTime(Number.MAX_VALUE); }).toThrow(RangeError);
+    expect(useGameStore.getState()).toBe(before);
+    store.advanceTime(12.5);
+    expect(useGameStore.getState().pendingSimulationTicks).toBe(1);
+    expect(useGameStore.getState().currentDate).toEqual(INITIAL_GAME_DATE);
+  });
+
   it('does not advance time at 0x', () => {
     useGameStore.getState().advanceTime(REAL_MILLISECONDS_PER_GAME_DAY);
 

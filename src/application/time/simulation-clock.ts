@@ -9,6 +9,7 @@ export class SimulationClock {
   private currentTimeScale: TimeScale;
 
   public constructor(initialTimeScale: TimeScale = 0) {
+    requireTimeScale(initialTimeScale);
     this.currentTimeScale = initialTimeScale;
   }
 
@@ -28,6 +29,7 @@ export class SimulationClock {
   }
 
   public setTimeScale(timeScale: TimeScale): void {
+    requireTimeScale(timeScale);
     this.currentTimeScale = timeScale;
   }
 
@@ -45,12 +47,24 @@ export class SimulationClock {
       return 0;
     }
 
-    this.currentAccumulatorMs += deltaMs * this.currentTimeScale;
+    const nextAccumulator = this.currentAccumulatorMs + deltaMs * this.currentTimeScale;
+    // Reject an unrepresentable candidate before modifying the remainder.
+    // This does not cap ordinary foreground backlog or change the speed rules.
+    if (!Number.isFinite(nextAccumulator) || nextAccumulator > Number.MAX_SAFE_INTEGER) {
+      throw new RangeError('Scaled frame time exceeds the representable accumulator range.');
+    }
 
-    const availableTicks = Math.floor(this.currentAccumulatorMs / SIMULATION_STEP_MS);
+    const availableTicks = Math.floor(nextAccumulator / SIMULATION_STEP_MS);
     const generatedTicks = Math.min(availableTicks, MAX_SIMULATION_TICKS_PER_FRAME);
-    this.currentAccumulatorMs -= generatedTicks * SIMULATION_STEP_MS;
+    this.currentAccumulatorMs = nextAccumulator - generatedTicks * SIMULATION_STEP_MS;
 
     return generatedTicks;
+  }
+}
+
+
+function requireTimeScale(value: unknown): void {
+  if (value !== 0 && value !== 1 && value !== 2 && value !== 4) {
+    throw new RangeError('timeScale must be 0, 1, 2, or 4.');
   }
 }

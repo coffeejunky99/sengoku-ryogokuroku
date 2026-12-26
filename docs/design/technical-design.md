@@ -315,6 +315,7 @@ interface SimulationClock {
 - 通常の手動速度変更ではaccumulatorを維持する。
 - 速度変更操作だけではsimulation tickを即時生成せず、ゲーム内日付を進めない。
 - 1frameで処理するsimulation tickは最大8とする。
+- 実行時にも正式な速度4種を検証し、積算時間が有限かつJavaScript数値の安全な範囲を超えない場合だけ更新する。不正な入力は積算時間を変更せず拒否する。通常の積み残しtick、速度、日付ルールは変更しない。
 - フォアグラウンド中に8tickを超えた未処理分はaccumulatorへ保持し、後続frameで処理する。
 - `accumulatorMs`、requestAnimationFrame ID、前回frame timestamp、未処理の描画deltaはGameStateへ保存しない。
 
