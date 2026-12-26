@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { InvalidGameDateError, addDay, addGameDays, compareGameDates, createGameDate, isLeapYear } from './game-date';
+import { InvalidGameDateError, addDay, addGameDays, compareGameDates, createGameDate, isLeapYear, nextMonthBoundary } from './game-date';
 
 describe('GameDate', () => {
   it('adds one day without depending on JavaScript Date', () => {
@@ -87,5 +87,24 @@ describe('domestic task calendar operations', () => {
     expect(() => addGameDays(invalid, 0)).toThrow(InvalidGameDateError);
     expect(() => compareGameDates(invalid, createGameDate(1562, 1, 1))).toThrow(InvalidGameDateError);
     expect(() => compareGameDates(createGameDate(1562, 1, 1), invalid)).toThrow(InvalidGameDateError);
+  });
+});
+
+describe('next month boundary for read-only planning', () => {
+  it.each([
+    [1561, 9, 1, 1561, 10, 30],
+    [1561, 9, 30, 1561, 10, 1],
+    [1561, 12, 31, 1562, 1, 1],
+    [1600, 2, 28, 1600, 3, 2],
+    [1900, 2, 28, 1900, 3, 1],
+    [1600, 2, 29, 1600, 3, 1],
+  ])('finds the strictly next month from %i/%i/%i', (year, month, day, nextYear, nextMonth, remainingDays) => {
+    const input = createGameDate(year, month, day);
+    expect(nextMonthBoundary(input)).toEqual({ date: { year: nextYear, month: nextMonth, day: 1 }, remainingDays });
+    expect(input).toEqual({ year, month, day });
+  });
+  it('does not invent a date beyond the exact integer limit', () => {
+    expect(nextMonthBoundary(createGameDate(Number.MAX_SAFE_INTEGER, 12, 1))).toBeNull();
+    expect(() => nextMonthBoundary({ year: 1561, month: 9, day: 31 })).toThrow(InvalidGameDateError);
   });
 });

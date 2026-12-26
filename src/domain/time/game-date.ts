@@ -59,6 +59,18 @@ export function addDay(date: GameDate): GameDate {
   return createGameDate(validDate.year + 1, 1, 1);
 }
 
+/** Next month boundary strictly after the current date. It does not award income.
+ * No representable following month exists at the exact-integer calendar limit. */
+export function nextMonthBoundary(date: GameDate): { readonly date: GameDate; readonly remainingDays: number } | null {
+  const current = createGameDate(date.year, date.month, date.day);
+  if (current.year === Number.MAX_SAFE_INTEGER && current.month === MONTHS_PER_YEAR) return null;
+  const lastDay = getDaysInMonth(current.year, current.month);
+  return {
+    date: addDay(createGameDate(current.year, current.month, lastDay)),
+    remainingDays: lastDay - current.day + 1,
+  };
+}
+
 /** Compare validated calendar dates, independent of the device clock. */
 export function compareGameDates(a: GameDate, b: GameDate): number {
   const first = createGameDate(a.year, a.month, a.day);
