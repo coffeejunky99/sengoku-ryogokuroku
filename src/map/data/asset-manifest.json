@@ -1,17 +1,18 @@
 {
   "purpose": "12/27試遊候補（CJ統合v16と同一地形JSON・城SVG）の凍結照合用台帳。素材を変更したら本台帳も更新すること（asset-manifest.test.ts が不一致を検出）。",
-  "recordedAtJst": "2026-12-24 21:45",
+  "recordedAtJst": "2026-12-27 06:45",
   "branch": "feat/ak-map-module",
   "baseRemote": "5d1d96a8c60e284954a7adcee536253ab7158c03",
   "notes": [
     "地形の元データ版・個別取得ハッシュは未記録で復元不可（castles-real-coords.md 参照）。本台帳は生成済み成果物の同一性照合用であり、元データの真正性証明ではない。",
-    "生成スクリプト群はAK作業領域にのみありリポジトリ未収録（収録可否はCJ判断事項、H-20261224-SENGOKU-MAP-33）。"
+    "生成スクリプト群はAK作業領域にのみありリポジトリ未収録（収録可否はCJ判断事項、H-20261224-SENGOKU-MAP-33）。",
+    "2026-12-27: 海津—箕輪街道が葛尾城タイルを通らないよう迂回3タイル（23,49）（23,50）（24,51）をroadTilesへ追加（CJ 05:15枠の軍団表示抑止への対応、MAP-81）。固定v16 ZIP内のコピーは不変で、採用はCJ検証時。"
   ],
   "assets": [
     {
       "path": "src/map/data/tile-map.v3.json",
-      "sha256": "fca9b310c17ee8ed2fee6fc0b597ac5a9622fe365a9dc3cd5bd28ca578adb989",
-      "bytes": 24126,
+      "sha256": "930c88cb8792a3239ffe432df47d118ad444ebb6b4810a52272167ef9f9c36af",
+      "bytes": 24192,
       "provenance": "実地形タイル（Natural Earth海岸線・河川＋地理院DEM10B標高をAKが加工。出典・生成由来は castles-real-coords.md）"
     },
     {

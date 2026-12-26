@@ -36,6 +36,32 @@ describe("marchPathForRoute", () => {
   it("returns null for an unknown route", () => {
     expect(marchPathForRoute(data, "route_nope")).toBeNull();
   });
+
+  // Regression (CJ 2026-12-27 05:15): the Kaizu-Minowa leg's plain
+  // shortest road-tile path ran through Katsurao, so CJ suppressed the
+  // unit marker on that leg in both directions. Route legs must avoid
+  // third castles; the bypass road tiles east of Katsurao keep the leg
+  // on drawn roads without a long detour.
+  it("never passes through a third castle, in either direction, for all 13 routes", () => {
+    for (const route of data.routes) {
+      const legs = [
+        marchPathForRoute(data, route.id),
+        marchPathBetween(data, route.toCastleId, route.fromCastleId, { avoidIntermediateCastles: true }),
+      ];
+      for (const path of legs) {
+        expect(path, route.id).not.toBeNull();
+        if (!path) continue;
+        const tileKeys = new Set(path.tiles.map((t) => `${String(t.x)},${String(t.y)}`));
+        for (const castle of data.castles) {
+          if (castle.id === route.fromCastleId || castle.id === route.toCastleId) continue;
+          const t = castle.tile as { x: number; y: number };
+          expect(tileKeys.has(`${String(t.x)},${String(t.y)}`), `${route.id} via ${castle.id}`).toBe(false);
+        }
+      }
+    }
+    const kaizuMinowa = marchPathForRoute(data, "route_kaizu_minowa");
+    expect(kaizuMinowa?.lengthTiles).toBeLessThan(40);
+  });
 });
 
 describe("marchPathBetween", () => {

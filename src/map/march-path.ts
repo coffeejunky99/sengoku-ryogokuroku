@@ -34,6 +34,19 @@ function castleTile(d: TileMapData, castleId: string): TilePoint | null {
   return c.tile ?? { x: Math.floor(c.position.x / d.tileSize), y: Math.floor(c.position.y / d.tileSize) };
 }
 
+export interface MarchPathOptions {
+  /**
+   * Block every other castle's tile, so a single road leg never passes
+   * through a third castle. CJ's 2026-12-27 05:15 integration had to
+   * suppress the unit marker on the Kaizu-Minowa leg (both directions)
+   * because the plain shortest road-tile path ran through Katsurao;
+   * route legs use this option (see marchPathForRoute) and CJ can pass
+   * it for the reverse direction too. Returns null when no avoiding
+   * path exists instead of silently routing through a castle.
+   */
+  avoidIntermediateCastles?: boolean;
+}
+
 /**
  * Shortest path over roadTiles (8-direction, matching the connectivity
  * check in validateTileMap) between two castles' tiles. Deterministic:
@@ -41,13 +54,25 @@ function castleTile(d: TileMapData, castleId: string): TilePoint | null {
  * yields the same polyline. Returns null for unknown castles or when no
  * road connection exists; a same-castle march is a single-tile path.
  */
-export function marchPathBetween(d: TileMapData, fromCastleId: string, toCastleId: string): MarchPath | null {
+export function marchPathBetween(
+  d: TileMapData,
+  fromCastleId: string,
+  toCastleId: string,
+  options: MarchPathOptions = {},
+): MarchPath | null {
   const start = castleTile(d, fromCastleId);
   const goal = castleTile(d, toCastleId);
   if (!start || !goal) return null;
   if (start.x === goal.x && start.y === goal.y) return { tiles: [start], lengthTiles: 0 };
 
   const road = new Set(d.roadTiles.map(([x, y]) => key(x, y)));
+  if (options.avoidIntermediateCastles) {
+    for (const c of d.castles) {
+      if (c.id === fromCastleId || c.id === toCastleId) continue;
+      const t = castleTile(d, c.id);
+      if (t) road.delete(key(t.x, t.y));
+    }
+  }
   if (!road.has(key(start.x, start.y)) || !road.has(key(goal.x, goal.y))) return null;
 
   // Dijkstra over at most a few hundred road tiles; a simple array-based
@@ -100,11 +125,15 @@ export function marchPathBetween(d: TileMapData, fromCastleId: string, toCastleI
   return { tiles, lengthTiles: dist.get(goalKey) ?? 0 };
 }
 
-/** Road polyline for one of the declared routes, in route direction. */
+/**
+ * Road polyline for one of the declared routes, in route direction.
+ * A route leg never passes through a third castle's tile; for the
+ * reverse direction call marchPathBetween with avoidIntermediateCastles.
+ */
 export function marchPathForRoute(d: TileMapData, routeId: string): MarchPath | null {
   const r = d.routes.find((v) => v.id === routeId);
   if (!r) return null;
-  return marchPathBetween(d, r.fromCastleId, r.toCastleId);
+  return marchPathBetween(d, r.fromCastleId, r.toCastleId, { avoidIntermediateCastles: true });
 }
 
 /**
