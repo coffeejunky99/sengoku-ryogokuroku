@@ -39,6 +39,19 @@ describe('SimulationClock', () => {
     }
   });
 
+  it('copies fractional frame state without changing the original clock', () => {
+    const clock = new SimulationClock(2);
+    expect(clock.update(100)).toBe(0);
+    const candidate = clock.copy();
+    expect(candidate.timeScale).toBe(2);
+    expect(candidate.accumulatorMs).toBe(200);
+    expect(candidate.update(25)).toBe(1);
+    candidate.pauseAndClearAccumulator();
+    expect(clock.timeScale).toBe(2);
+    expect(clock.accumulatorMs).toBe(200);
+    expect(clock.update(25)).toBe(1);
+  });
+
   it('does not generate ticks or add delta to the accumulator at 0x', () => {
     const clock = new SimulationClock(1);
     expect(clock.update(100)).toBe(0);

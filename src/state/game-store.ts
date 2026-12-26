@@ -53,12 +53,17 @@ export const useGameStore = create<GameStateStore>((set, get) => {
   let simulationClock = new SimulationClock(INITIAL_TIME_SCALE);
   let gameDateProgression = new GameDateProgression();
 
-  const consumeTicks = (ticks: number): void => {
-    gameDateProgression.consumeSimulationTicks(ticks);
+  const consumeTicks = (ticks: number, nextClock = simulationClock): void => {
+    // Stage the date and remainder before applying domestic effects. A failed
+    // monthly award or completion must not commit an invisible clock advance.
+    const nextProgression = new GameDateProgression(
+      gameDateProgression.currentDate, gameDateProgression.pendingSimulationTicks,
+    );
+    nextProgression.consumeSimulationTicks(ticks);
 
     const state = get();
-    const currentDate = gameDateProgression.currentDate;
-    const pendingSimulationTicks = gameDateProgression.pendingSimulationTicks;
+    const currentDate = nextProgression.currentDate;
+    const pendingSimulationTicks = nextProgression.pendingSimulationTicks;
     const dateChanged = !areGameDatesEqual(state.currentDate, currentDate);
 
     if (dateChanged || state.pendingSimulationTicks !== pendingSimulationTicks) {
@@ -66,11 +71,16 @@ export const useGameStore = create<GameStateStore>((set, get) => {
       if (dateChanged && pilot) {
         pilot = advanceKaizuPilot(pilot, state.currentDate, currentDate);
       }
+      gameDateProgression = nextProgression;
+      simulationClock = nextClock;
       set({
         kaizuAgriculture: pilot,
         currentDate: dateChanged ? currentDate : state.currentDate,
         pendingSimulationTicks,
       });
+    } else {
+      gameDateProgression = nextProgression;
+      simulationClock = nextClock;
     }
   };
 
@@ -175,14 +185,17 @@ export const useGameStore = create<GameStateStore>((set, get) => {
       }
     },
     advanceTime: (deltaMs) => {
-      simulationClock.setTimeScale(get().timeScale);
-      const ticks = simulationClock.update(deltaMs);
+      const nextClock = simulationClock.copy();
+      nextClock.setTimeScale(get().timeScale);
+      const ticks = nextClock.update(deltaMs);
 
       if (ticks > 0) {
-        consumeTicks(ticks);
+        consumeTicks(ticks, nextClock);
+      } else {
+        simulationClock = nextClock;
       }
     },
-    consumeSimulationTicks: consumeTicks,
+    consumeSimulationTicks: (ticks) => { consumeTicks(ticks); },
     requestDecisionPause: pauseWithoutNotification,
     pauseForBackground: pauseWithoutNotification,
     requestAutoPause: (reason) => {

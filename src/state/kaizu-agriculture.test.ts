@@ -247,6 +247,38 @@ describe('Kaizu agriculture game clock integration', () => {
     expect(game().orderKaizuCommerce(order)).toBe(false);
   });
 
+  it('keeps the internal date and carried ticks unchanged when a monthly award fails', () => {
+    const large = Number.MAX_VALUE;
+    expect(game().initializeKaizuAgriculture({ ...castle, agriculture: large },
+      { ...caps, agricultureCapacity: large }, large)).toBe(true);
+    game().consumeSimulationTicks(29 * SIMULATION_TICKS_PER_GAME_DAY + 1);
+    const before = game();
+    expect(before.currentDate).toEqual({ year: 1561, month: 9, day: 30 });
+    expect(before.pendingSimulationTicks).toBe(1);
+    expect(() => { game().consumeSimulationTicks(3); }).toThrow(RangeError);
+    expect(game()).toBe(before);
+    game().consumeSimulationTicks(1);
+    expect(game().currentDate).toEqual(before.currentDate);
+    expect(game().pendingSimulationTicks).toBe(2);
+    expect(game().kaizuAgriculture).toBe(before.kaizuAgriculture);
+  });
+
+  it('discards a rejected frame without changing the earlier fractional clock remainder', () => {
+    const large = Number.MAX_VALUE;
+    expect(game().initializeKaizuAgriculture({ ...castle, agriculture: large },
+      { ...caps, agricultureCapacity: large }, large)).toBe(true);
+    game().consumeSimulationTicks(29 * SIMULATION_TICKS_PER_GAME_DAY);
+    game().setTimeScale(1);
+    game().advanceTime(SIMULATION_STEP_MS - 1);
+    const before = game();
+    expect(() => { game().advanceTime(4 * SIMULATION_STEP_MS); }).toThrow(RangeError);
+    expect(game()).toBe(before);
+    game().advanceTime(1);
+    expect(game().currentDate).toEqual(before.currentDate);
+    expect(game().pendingSimulationTicks).toBe(1);
+    expect(game().kaizuAgriculture).toBe(before.kaizuAgriculture);
+  });
+
   it('rejects malformed reference arrays before reading or copying them', () => {
     game().setTimeScale(1);
     game().advanceTime(SIMULATION_STEP_MS);

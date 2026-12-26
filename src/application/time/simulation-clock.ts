@@ -20,6 +20,13 @@ export class SimulationClock {
     return this.currentTimeScale;
   }
 
+  /** An independent candidate preserves the remainder until a frame commits. */
+  public copy(): SimulationClock {
+    const result = new SimulationClock(this.currentTimeScale);
+    result.currentAccumulatorMs = this.currentAccumulatorMs;
+    return result;
+  }
+
   public setTimeScale(timeScale: TimeScale): void {
     this.currentTimeScale = timeScale;
   }
