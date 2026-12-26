@@ -1,7 +1,9 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { CastleState } from '../domain/castle/castle-state';
+import * as agricultureTasks from '../domain/domestic/agriculture-task';
 import { previewCommerce } from '../domain/domestic/commerce-task';
+import * as monthlyCredit from '../domain/domestic/kaizu-monthly-credit';
 import { SIMULATION_STEP_MS, SIMULATION_TICKS_PER_GAME_DAY } from '../domain/time/simulation-constants';
 import type { CastleId, ClanId, GeneralId, TaskId } from '../domain/types/ids';
 
@@ -245,6 +247,48 @@ describe('Kaizu agriculture game clock integration', () => {
     expect(game().kaizuAgriculture).toBeNull();
     expect(game().exportKaizuCheckpoint()).toBeNull();
     expect(game().orderKaizuCommerce(order)).toBe(false);
+  });
+
+  it('visits only month starts and the active completion when a single update spans several months', () => {
+    expect(game().initializeKaizuAgriculture(castle, caps, 240)).toBe(true);
+    game().consumeSimulationTicks(12 * SIMULATION_TICKS_PER_GAME_DAY);
+    expect(game().orderKaizuAgriculture(order)).toBe(true);
+    const credit = vi.spyOn(monthlyCredit, 'creditKaizuMonth');
+    const complete = vi.spyOn(agricultureTasks, 'completeAgriculture');
+    try {
+      // The first event is both a month start and the completion date.
+      game().consumeSimulationTicks(100 * SIMULATION_TICKS_PER_GAME_DAY);
+      expect(game().currentDate).toEqual({ year: 1561, month: 12, day: 22 });
+      expect(game().kaizuAgriculture).toMatchObject({
+        treasury: 324, castle: { agriculture: 48, activeTaskIds: [] },
+        lastCreditedMonth: { year: 1561, month: 12 }, task: { status: 'completed' },
+      });
+      expect(credit.mock.calls.map(call => call[2])).toEqual([
+        { year: 1561, month: 10, day: 1 }, { year: 1561, month: 11, day: 1 },
+        { year: 1561, month: 12, day: 1 },
+      ]);
+      expect(complete.mock.calls.map(call => call[3])).toEqual([{ year: 1561, month: 10, day: 1 }]);
+    } finally {
+      credit.mockRestore();
+      complete.mockRestore();
+    }
+  });
+
+  it.each(['agriculture', 'commerce'] as const)('matches daily stepping across a year boundary for %s', (kind) => {
+    const run = (step: number) => {
+      game().resetTime();
+      expect(game().initializeKaizuAgriculture(castle, caps, 240.25)).toBe(true);
+      game().consumeSimulationTicks(110 * SIMULATION_TICKS_PER_GAME_DAY);
+      expect(kind === 'agriculture' ? game().orderKaizuAgriculture(order) : game().orderKaizuCommerce(order)).toBe(true);
+      for (let left = 400; left > 0; left -= step) {
+        game().consumeSimulationTicks(Math.min(left, step) * SIMULATION_TICKS_PER_GAME_DAY);
+      }
+      return { date: game().currentDate, pilot: game().kaizuAgriculture };
+    };
+    const daily = run(1);
+    const batched = run(400);
+    expect(batched).toEqual(daily);
+    expect(batched.pilot?.task?.status).toBe('completed');
   });
 
   it('keeps the internal date and carried ticks unchanged when a monthly award fails', () => {

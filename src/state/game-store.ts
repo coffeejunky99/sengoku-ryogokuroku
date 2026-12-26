@@ -10,8 +10,9 @@ import { InvalidCastleStateError, validateCastleState, type CastleCapacities, ty
 import { completeAgriculture, startAgriculture, type AgricultureStart, type AgricultureTask } from '../domain/domestic/agriculture-task';
 import { completeCommerce, startCommerce, type CommerceStart, type CommerceTask } from '../domain/domestic/commerce-task';
 import { creditKaizuMonth, type KaizuLedger } from '../domain/domestic/kaizu-monthly-credit';
+import { createTaskDates } from '../domain/domestic/task-dates';
 import type { AutoPauseReason } from '../domain/time/auto-pause';
-import { addDay, type GameDate } from '../domain/time/game-date';
+import { addDay, compareGameDates, nextMonthBoundary, type GameDate } from '../domain/time/game-date';
 import type { TimeScale } from '../domain/time/time-scale';
 import type { MapDefinition } from '../domain/types/map-definition';
 import { loadMapDefinition } from '../infrastructure/data/load-map-definition';
@@ -237,17 +238,35 @@ function advanceKaizuPilot(
   before: KaizuAgricultureState, start: GameDate, end: GameDate,
 ): KaizuAgricultureState {
   let result = before;
-  for (let day = start; !areGameDatesEqual(day, end);) {
-    day = addDay(day);
-    const ledger = creditKaizuMonth(result.castle, result, day);
-    if (ledger !== result) result = { ...result, ...ledger };
+  // In this approved pilot, only month starts and the one active order's due
+  // date can change domestic state. Skip intervening no-op days, but preserve
+  // the order and arithmetic of individual monthly credits.
+  let cursor = start;
+  const due = before.task?.status === 'active'
+    ? createTaskDates(before.task.completesAt, 0)?.startedAt ?? null : null;
+  let completionDate = due !== null && compareGameDates(due, start) <= 0 ? addDay(start) : due;
+  while (compareGameDates(cursor, end) < 0) {
+    const month = nextMonthBoundary(cursor)?.date ?? null;
+    const day = completionDate !== null && (month === null || compareGameDates(completionDate, month) <= 0)
+      ? completionDate : month;
+    if (day === null || compareGameDates(day, end) > 0) break;
 
-    if (result.task) {
-      const completion = result.task.type === 'develop_agriculture'
-        ? completeAgriculture(result.castle, result.capacities, result.task, day)
-        : completeCommerce(result.castle, result.capacities, result.task, day);
-      if (completion.applied) result = { ...result, castle: completion.castle, task: completion.task };
+    // Income at a shared month-start/completion boundary uses the pre-completion stats.
+    if (month !== null && areGameDatesEqual(day, month)) {
+      const ledger = creditKaizuMonth(result.castle, result, day);
+      if (ledger !== result) result = { ...result, ...ledger };
     }
+
+    if (completionDate !== null && areGameDatesEqual(day, completionDate)) {
+      completionDate = null; // No other castle changes can make a rejected order valid in this batch.
+      if (result.task?.status === 'active') {
+        const completion = result.task.type === 'develop_agriculture'
+          ? completeAgriculture(result.castle, result.capacities, result.task, day)
+          : completeCommerce(result.castle, result.capacities, result.task, day);
+        if (completion.applied) result = { ...result, castle: completion.castle, task: completion.task };
+      }
+    }
+    cursor = day;
   }
   return result;
 }
