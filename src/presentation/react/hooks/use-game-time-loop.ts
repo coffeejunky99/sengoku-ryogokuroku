@@ -8,6 +8,7 @@ export function useGameTimeLoop(): void {
     let animationFrameGeneration = 0;
     let previousTimestamp: number | null = null;
     let isActive = true;
+    let pageHidden = false;
     let isHidden = document.visibilityState === 'hidden';
 
     const scheduleAnimationFrame = (): void => {
@@ -45,7 +46,9 @@ export function useGameTimeLoop(): void {
     };
 
     const handleVisibilityChange = (): void => {
-      const nextIsHidden = document.visibilityState === 'hidden';
+      // A page may be suspended into navigation history before visibility
+      // changes. Wait for both lifecycle signals before scheduling again.
+      const nextIsHidden = pageHidden || document.visibilityState === 'hidden';
 
       if (nextIsHidden) {
         previousTimestamp = null;
@@ -65,7 +68,19 @@ export function useGameTimeLoop(): void {
       }
     };
 
+    const handlePageHide = (): void => {
+      pageHidden = true;
+      handleVisibilityChange();
+    };
+
+    const handlePageShow = (): void => {
+      pageHidden = false;
+      handleVisibilityChange();
+    };
+
     document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('pagehide', handlePageHide);
+    window.addEventListener('pageshow', handlePageShow);
 
     if (isHidden) {
       useGameStore.getState().pauseForBackground();
@@ -77,6 +92,8 @@ export function useGameTimeLoop(): void {
       isActive = false;
       cancelScheduledAnimationFrame();
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('pagehide', handlePageHide);
+      window.removeEventListener('pageshow', handlePageShow);
     };
   }, []);
 }

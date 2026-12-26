@@ -349,7 +349,8 @@ type AutoPauseReason =
 - background滞在時間はゲーム内時間へ加算しない。
 - foreground復帰後も0倍速を維持し、自動再開しない。
 - background停止は設定で無効化できない。
-- React hookのcleanupではrequestAnimationFrameをキャンセルし、`visibilitychange` listenerを解除する。
+- 履歴のページ退避（`pagehide`）も同じバックグラウンド停止として処理する。`pageshow` と document の表示が両方成立した後だけ描画時刻の基準を再取得し、停止速度は維持する。2種類の通知が重なっても停止を重複要求しない。
+- React hookのcleanupではrequestAnimationFrameをキャンセルし、`visibilitychange`・`pagehide`・`pageshow` listenerを解除する。
 - React StrictModeのeffect再実行時もrequestAnimationFrame loopを二重起動しない。
 
 ## 9.6 決定性

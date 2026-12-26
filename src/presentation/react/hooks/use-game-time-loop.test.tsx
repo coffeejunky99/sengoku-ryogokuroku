@@ -218,6 +218,48 @@ describe('useGameTimeLoop', () => {
     expect(animationFrame.pendingCount()).toBe(1);
   });
 
+  it('suspends a visible pagehide and restores a fresh baseline without restarting the clock', () => {
+    const frame = installAnimationFrameMock();
+    useGameStore.setState({ pauseForBackground: originalPauseForBackground });
+    useGameStore.getState().setTimeScale(4);
+    renderHook(() => { useGameTimeLoop(); });
+    act(() => { frame.runNextFrame(INITIAL_FRAME_TIMESTAMP_MS); });
+    const stale = frame.nextCallback();
+    act(() => { window.dispatchEvent(new Event('pagehide')); });
+    expect(useGameStore.getState().timeScale).toBe(0);
+    act(() => { stale(INITIAL_FRAME_TIMESTAMP_MS + SECOND_FRAME_DELTA_MS); });
+    expect(advanceTime).not.toHaveBeenCalled();
+    expect(frame.pendingCount()).toBe(0);
+    act(() => { window.dispatchEvent(new Event('pageshow')); });
+    act(() => { frame.runNextFrame(FOREGROUND_FRAME_TIMESTAMP_MS); });
+    expect(advanceTime).not.toHaveBeenCalled();
+    expect(useGameStore.getState().timeScale).toBe(0);
+    act(() => { frame.runNextFrame(FOREGROUND_FRAME_TIMESTAMP_MS + THIRD_FRAME_DELTA_MS); });
+    expect(advanceTime).toHaveBeenCalledOnce();
+    expect(advanceTime).toHaveBeenCalledWith(THIRD_FRAME_DELTA_MS);
+  });
+
+  it('waits for both page restoration and document visibility without double-pausing', () => {
+    const frame = installAnimationFrameMock();
+    const { unmount } = renderHook(() => { useGameTimeLoop(); });
+    setDocumentVisibilityState('hidden');
+    act(() => { window.dispatchEvent(new Event('pagehide')); });
+    setDocumentVisibilityState('visible');
+    expect(frame.pendingCount()).toBe(0);
+    expect(pauseForBackground).toHaveBeenCalledOnce();
+    setDocumentVisibilityState('hidden');
+    act(() => { window.dispatchEvent(new Event('pageshow')); });
+    expect(frame.pendingCount()).toBe(0);
+    setDocumentVisibilityState('visible');
+    expect(frame.pendingCount()).toBe(1);
+    expect(pauseForBackground).toHaveBeenCalledOnce();
+    unmount();
+    act(() => { window.dispatchEvent(new Event('pagehide')); });
+    act(() => { window.dispatchEvent(new Event('pageshow')); });
+    expect(frame.pendingCount()).toBe(0);
+    expect(pauseForBackground).toHaveBeenCalledOnce();
+  });
+
   it('starts paused without scheduling a frame when mounted while hidden', () => {
     const animationFrame = installAnimationFrameMock();
     documentVisibilityState = 'hidden';
