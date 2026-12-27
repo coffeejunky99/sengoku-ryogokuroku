@@ -6,7 +6,12 @@ import terrainBJson from "./data/tile-map-b.v1.json";
 import tileMapJson from "./data/tile-map.v3.json";
 import { planStage1Expansion, type MapProjection } from "./expansion";
 import type { TerrainBData } from "./terrain-b";
-import { targetsConnected, terrainBLinks, terrainBNodes } from "./terrain-b-roads";
+import {
+  targetsConnected,
+  terrainBLinkRobustness,
+  terrainBLinks,
+  terrainBNodes,
+} from "./terrain-b-roads";
 import type { TileMapData } from "./tile-map";
 
 const b = terrainBJson as unknown as TerrainBData;
@@ -94,5 +99,37 @@ describe("terrain B road-connection candidates (CJ 2026-12-28 07:15 next check)"
 
   it("is deterministic", () => {
     expect(JSON.stringify(terrainBLinks(b, current, nodes))).toBe(JSON.stringify(links));
+  });
+
+  it("stays valid when both endpoints shift by a tile (CJ placed-tile re-measurement)", () => {
+    const robustness = terrainBLinkRobustness(b, current, nodes);
+    expect(robustness).toHaveLength(4);
+    for (const r of robustness) {
+      expect(r.combinations, r.fromName).toBe(81);
+      // Every plausible placement (endpoint not on sea/lake or a
+      // third castle) still yields a land path, and no path crosses
+      // sea/lake or a third castle tile.
+      expect(r.pathsFound, r.fromName).toBe(r.combinations - r.implausiblePlacements);
+      expect(r.crossings, r.fromName).toBe(0);
+      expect(r.maxDetourRatio, r.fromName).toBeLessThan(1.2);
+    }
+    // Pinned ranges: endpoint placement uncertainty moves each
+    // corridor by at most ~3 tiles and never forces a sea/lake or
+    // third-castle crossing.
+    const summary = robustness.map((r) => [
+      `${r.fromName}->${r.toName}`,
+      r.implausiblePlacements,
+      Math.round(r.minPathTiles * 10) / 10,
+      Math.round(r.maxPathTiles * 10) / 10,
+      Math.round(r.maxDetourRatio * 1000) / 1000,
+      r.maxRiverTiles,
+      r.maxMountainTiles,
+    ]);
+    expect(summary).toEqual([
+      ["会津若松城（黒川城）->二本松城", 0, 16.8, 22.5, 1.121, 1, 1],
+      ["二本松城->宇都宮城", 0, 50, 55.7, 1.095, 1, 0],
+      ["水戸城->土浦城", 0, 14.3, 20, 1.077, 1, 0],
+      ["土浦城->江戸城", 0, 21.8, 27.8, 1.138, 2, 0],
+    ]);
   });
 });

@@ -258,3 +258,142 @@ export function targetsConnected(links: readonly TerrainBLink[]): boolean {
     return [...seen].some((x) => !targetIds.has(x));
   });
 }
+
+export interface TerrainBLinkRobustness {
+  fromId: string;
+  toId: string;
+  fromName: string;
+  toName: string;
+  /** Endpoint offset combinations tried (both endpoints, -1..1 each). */
+  combinations: number;
+  /** Combinations where a shifted endpoint lands on sea/lake or a
+   * third castle's tile, i.e. not a plausible placed tile. */
+  implausiblePlacements: number;
+  /** Plausible combinations with a land path found. */
+  pathsFound: number;
+  /** Plausible combinations whose path crosses sea/lake or a third
+   * castle tile (must stay 0 for CJ route acceptance). */
+  crossings: number;
+  minPathTiles: number;
+  maxPathTiles: number;
+  maxDetourRatio: number;
+  maxRiverTiles: number;
+  maxMountainTiles: number;
+}
+
+/**
+ * CJ's 2026-12-28 08:15 slot left MAP-97's four recommended links
+ * unadopted: CJ's placed tiles for the existing 19 castles may differ
+ * from AK's projection by a tile, so CJ re-measures from the real
+ * placed tiles. This checks the same concern from AK's side: shift
+ * both endpoints of each recommended link by every offset in
+ * {-1,0,1}^2 (81 combinations) and confirm a land path still exists
+ * without crossing sea/lake or a third castle, with bounded detour.
+ * A link that only works for one exact endpoint pair would be fragile
+ * under CJ's re-measurement; these are not.
+ */
+export function terrainBLinkRobustness(
+  b: TerrainBData,
+  current: TileMapData,
+  nodes: readonly TerrainBNode[],
+  specs: readonly TerrainBLinkSpec[] = TERRAIN_B_LINK_SPECS,
+): TerrainBLinkRobustness[] {
+  const grid: TileMapData = {
+    ...current,
+    columns: b.columns,
+    rows: b.rows,
+    terrainRows: b.terrainRows,
+    roadTiles: current.roadTiles.map(([x, y]) => [x, y + b.padNorth] as [number, number]),
+  };
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const results: TerrainBLinkRobustness[] = [];
+  for (const spec of specs.filter((s) => s.recommended)) {
+    const from = byId.get(spec.fromId);
+    const to = byId.get(spec.toId);
+    if (!from || !to) continue;
+    // Third-castle tiles: every node except the two endpoints and
+    // aliases sharing an endpoint's original tile.
+    const thirdTiles = new Set(
+      nodes
+        .filter(
+          (n) =>
+            n.id !== from.id &&
+            n.id !== to.id &&
+            !(n.tile.x === from.tile.x && n.tile.y === from.tile.y) &&
+            !(n.tile.x === to.tile.x && n.tile.y === to.tile.y),
+        )
+        .map((n) => `${String(n.tile.x)},${String(n.tile.y)}`),
+    );
+    let combinations = 0;
+    let implausible = 0;
+    let found = 0;
+    let crossings = 0;
+    let minPath = Infinity;
+    let maxPath = 0;
+    let maxDetour = 0;
+    let maxRiver = 0;
+    let maxMountain = 0;
+    for (let fdy = -1; fdy <= 1; fdy++) {
+      for (let fdx = -1; fdx <= 1; fdx++) {
+        for (let tdy = -1; tdy <= 1; tdy++) {
+          for (let tdx = -1; tdx <= 1; tdx++) {
+            combinations++;
+            const start = { x: from.tile.x + fdx, y: from.tile.y + fdy };
+            const goal = { x: to.tile.x + tdx, y: to.tile.y + tdy };
+            const startCode = b.terrainRows[start.y]?.[start.x];
+            const goalCode = b.terrainRows[goal.y]?.[goal.x];
+            if (
+              startCode === undefined ||
+              goalCode === undefined ||
+              startCode === "S" ||
+              startCode === "L" ||
+              goalCode === "S" ||
+              goalCode === "L" ||
+              thirdTiles.has(`${String(start.x)},${String(start.y)}`) ||
+              thirdTiles.has(`${String(goal.x)},${String(goal.y)}`)
+            ) {
+              implausible++;
+              continue;
+            }
+            const candidate = describeLink(grid, start, to.id, to.name, goal, thirdTiles);
+            if (!candidate) continue;
+            found++;
+            const crosses = candidate.pathTiles.some(
+              (t, i) =>
+                b.terrainRows[t.y]?.[t.x] === "S" ||
+                b.terrainRows[t.y]?.[t.x] === "L" ||
+                (i > 0 &&
+                  i < candidate.pathTiles.length - 1 &&
+                  thirdTiles.has(`${String(t.x)},${String(t.y)}`)),
+            );
+            if (crosses) crossings++;
+            minPath = Math.min(minPath, candidate.pathLengthTiles);
+            maxPath = Math.max(maxPath, candidate.pathLengthTiles);
+            maxDetour = Math.max(
+              maxDetour,
+              candidate.pathLengthTiles / candidate.straightTiles,
+            );
+            maxRiver = Math.max(maxRiver, candidate.riverTiles);
+            maxMountain = Math.max(maxMountain, candidate.mountainTiles);
+          }
+        }
+      }
+    }
+    results.push({
+      fromId: spec.fromId,
+      toId: spec.toId,
+      fromName: from.name,
+      toName: to.name,
+      combinations,
+      implausiblePlacements: implausible,
+      pathsFound: found,
+      crossings,
+      minPathTiles: minPath,
+      maxPathTiles: maxPath,
+      maxDetourRatio: maxDetour,
+      maxRiverTiles: maxRiver,
+      maxMountainTiles: maxMountain,
+    });
+  }
+  return results;
+}
