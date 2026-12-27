@@ -46,11 +46,21 @@ describe("wide-area terrain B (CJ 2026-12-27 21:15 selection)", () => {
   it("generated only the 3,840 padded tiles, with no ungenerated symbols", () => {
     const total = Object.values(b.paddingCounts).reduce((a, n) => a + n, 0);
     expect(total).toBe(3840);
-    expect(b.paddingCounts).toEqual({ S: 1346, F: 990, ".": 1310, M: 194 });
+    expect(b.paddingCounts).toEqual({ S: 1346, F: 959, ".": 1135, M: 191, R: 181, L: 28 });
     expect(b.terrainRows.join("")).not.toContain("?");
-    // Padded area has no river/lake drawing yet (recorded limitation).
-    expect(b.paddingCounts.R).toBeUndefined();
-    expect(b.paddingCounts.L).toBeUndefined();
+  });
+
+  it("draws major rivers and Kasumigaura/Kitaura lakes in the padding only", () => {
+    expect(b.water.riverTilesApplied).toBe(181);
+    expect(b.water.lakeTilesApplied).toBe(28);
+    // Kasumigaura centre tile is lake; Abukuma river tile is river.
+    expect(b.terrainRows[80]?.[100]).toBe("L");
+    expect(b.terrainRows[20]?.[101]).toBe("R");
+    // River lines through Nihonmatsu/Mito castle tiles were excluded.
+    expect(b.terrainRows[12]?.[102]).toBe(".");
+    expect(b.terrainRows[65]?.[104]).toBe(".");
+    expect(b.water.bvmapRiverTiles).toHaveLength(6);
+    expect(b.water.bvmapLakeTiles).toHaveLength(110);
   });
 
   it("records the DEM fetch manifest (110 tiles, 9 of them 404)", () => {

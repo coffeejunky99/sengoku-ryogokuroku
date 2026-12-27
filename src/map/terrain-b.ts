@@ -16,9 +16,13 @@
 // the in-tile elevation samples: that definition reproduces 96.2%
 // of the v3 land/sea codes (max-min only 90.6%, over-calling
 // mountains), so it is pinned in the data file. Rivers/lakes in the
-// padded area are NOT drawn yet (DEM gives lake surfaces an
-// elevation, so no L tiles were generated there); that and runtime
-// integration/regression remain CJ-side acceptance items. Planning
+// padded area were drawn 2026-12-28 from GSI experimental vector
+// tiles: z=7 river lines (major rivers only; z>=8 adds every stream
+// and would make ~30% of the padding R, vs 4.9% R density in v3)
+// and z=10 waterarea polygons at >=50% tile coverage in clusters of
+// >=2 (Kasumigaura/Kitaura). Sea and target-castle tiles are never
+// overwritten. Runtime integration/regression remain CJ-side
+// acceptance items. Planning
 // data only: nothing in the runtime imports it, frozen v16 intact.
 import type { TileMapData } from "./tile-map";
 
@@ -35,6 +39,12 @@ export interface TerrainBData {
   terrainRows: string[];
   targetCastles: { name: string; tile: { x: number; y: number } }[];
   paddingCounts: Record<string, number>;
+  water: {
+    riverTilesApplied: number;
+    lakeTilesApplied: number;
+    bvmapRiverTiles: { z: number; x: number; y: number; status: number; sha256: string | null }[];
+    bvmapLakeTiles: { z: number; x: number; y: number; status: number; sha256: string | null }[];
+  };
   demTiles: { x: number; y: number; status: number; bytes: number; sha256: string | null }[];
 }
 
@@ -112,6 +122,17 @@ export function validateTerrainB(b: TerrainBData, current: TileMapData): string[
   }
   for (const [code, n] of Object.entries(b.paddingCounts)) {
     if (census[code] !== n) issues.push(`padding census ${code} ${String(census[code])} != ${String(n)}`);
+  }
+  // Water drawing census matches the recorded applied counts, and
+  // no target castle sits on a river/lake tile.
+  if (census.R !== b.water.riverTilesApplied) issues.push("river census != applied");
+  if (census.L !== b.water.lakeTilesApplied) issues.push("lake census != applied");
+  if (b.water.bvmapRiverTiles.length !== 6) issues.push("bvmap river tiles != 6");
+  if (b.water.bvmapLakeTiles.length !== 110) issues.push("bvmap lake tiles != 110");
+  for (const t of [...b.water.bvmapRiverTiles, ...b.water.bvmapLakeTiles]) {
+    if (t.status === 200 && t.sha256 === null) {
+      issues.push(`bvmap tile z${String(t.z)} ${String(t.x)},${String(t.y)} missing hash`);
+    }
   }
   // DEM source manifest: full 10x11 range, hashes for fetched tiles.
   if (b.demTiles.length !== 110) issues.push("demTiles != 110");
