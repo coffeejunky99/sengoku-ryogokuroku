@@ -86,6 +86,32 @@ describe("wide-area terrain expansion plan (Aizu/Tsuchiura)", () => {
     }
   });
 
+  it("pins Nihonmatsu/Mito tiles on the expanded grid (MAP-91 hand calc, code-verified)", () => {
+    // Era/lord/kamon checked 2026-12-27 17:45 (Nihonmatsu = Hatakeyama
+    // Yoshikuni, Mito = Edo Tadamichi in 1561); here only the geometry:
+    // both are inside the 107x124 grid but short of the 12-tile margin.
+    const nihonmatsu = plan.newlyInBounds.find((c) => c.name === "二本松城");
+    const mito = plan.newlyInBounds.find((c) => c.name === "水戸城");
+    expect(nihonmatsu?.tile).toEqual({ x: 102, y: 8 });
+    expect(mito?.tile).toEqual({ x: 104, y: 61 });
+    const edge = (t: { x: number; y: number }) =>
+      Math.min(t.x, t.y, plan.columns - 1 - t.x, plan.rows - 1 - t.y);
+    expect(nihonmatsu && edge(nihonmatsu.tile)).toBe(4);
+    expect(mito && edge(mito.tile)).toBe(2);
+    // Option B (both castles with full margin): pad north 12 / east 21.
+    const optionB = planTerrainExpansion(tileMap, tileMap.projection, [
+      ...targets,
+      { name: "二本松城", tile: { x: 102, y: 0 } },
+      { name: "水戸城", tile: { x: 104, y: 53 } },
+    ], castles);
+    expect(optionB.padNorth).toBe(12);
+    expect(optionB.padEast).toBe(21);
+    expect(optionB.columns).toBe(117);
+    expect(optionB.rows).toBe(128);
+    expect(optionB.unknownTileCount).toBe(3840);
+    for (const t of optionB.targets) expect(t.edgeDistanceTiles).toBeGreaterThanOrEqual(12);
+  });
+
   it("is deterministic and margin-driven", () => {
     expect(planTerrainExpansion(tileMap, tileMap.projection, targets, castles)).toEqual(plan);
     const wide = planTerrainExpansion(tileMap, tileMap.projection, targets, castles, 16);
