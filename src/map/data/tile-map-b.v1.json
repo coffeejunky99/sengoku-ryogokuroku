@@ -1,0 +1,1005 @@
+{
+ "schemaVersion": 1,
+ "status": "prototype-terrain-b-gsi-elevation",
+ "note": "CJ 2026-12-27 21:15 B案（北12・東21、117x128）選定を受けAKが生成。既存96x116はtile-map.v3.jsonをそのまま埋め込み（北へ12タイル移動）、パディング3840タイルのみ新規生成。ランタイム未接続・固定v16不変。河川・湖はパディング部未描画（DEM水面は標高値を持つためL判定なし）。",
+ "columns": 117,
+ "rows": 128,
+ "padNorth": 12,
+ "padEast": 21,
+ "padWest": 0,
+ "padSouth": 0,
+ "projection": {
+  "type": "equirectangular",
+  "lon0": 137.55,
+  "lon1": 140.840625,
+  "lat0": 34.95,
+  "lat1": 37.87413793103448
+ },
+ "terrainCodes": [
+  ".",
+  "M",
+  "F",
+  "R",
+  "L",
+  "S"
+ ],
+ "terrainRows": [
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSF.FFSSSSSSSSSSSSSSSSSS...............FFFFFMMMMMMMMMMMMFFFFMFFFFFFFFFFFMFFFFFFFFF....FFFFFF.",
+  "SSSSSSSSSSSSSSSSSSSSSSSS...FFSSSSSSSSSSSSSSSSSS...............FMMF.FMMMMMMMMMMMMFFMMMMMFFFFFFFFFFFMFFFFFF....FFFFFFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSS...SSSSSSSSSSSSSSSSSSSS................MMFFFFMMMMMMMMMMMMFMMMMMMMMFMFFFFFFFFFFF.......FFFFFFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSF................MMMFFFFMMMMMMMMMMFFFMMMMMFFFMMMMMFMFFFF........FFFFFFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSFF..............FMMFFFFMMMMMMMMMFFFFFMMMMMMFFMMMMMMMMFF.....FF...FF..FFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSFF...............FMFFF.FFMMMMMMMFFFMFFMFFFMFFFFMMMMMMMFF.....F.FF.FFFFFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSMM..............MMFFFFFFMMFFMFMMFFFFFFFFFFMMFFMMMMFMMMFF....FFFF.FFFFFFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSMF.............FMFFFFFFFFFFFFFFFFFFFFF.FFFFFFFMFMMMMMMFFFF...FFF.FFFF..FF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSFF........FF...FMMFMFFF..FFFFF.FFFFFF...FFMMF.FFFFMFMMFFFF......FFFF.FFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS...........F...FFFFMMMFF..FFFFFFFFF.......FFMF.FFFFFFMMMFFF.......FFFFFFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS............F.FMMFFMMMFF..FFFFF.FF........FMFFFFMFFFFMMMFFF.....FFFFFFFFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS.............FMMMFFMMMMF..FFFFF.FF........FMFFMMFFFFFMMMFFF.....FFFFFFFFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS..............FMFMMMMMMFFFFFFFFF.FFF.......FMMFMMFFFFFMMMFF.......FFFFFFFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS........FF...FFMMMMMMFMFFFFFFFFFFFFF........FFFFF.MMFFFFFFF......FFFFFFFFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS.............R.FFMMMMMFMFMMFMFFMMFFFF.F.......FF....MMMMFFFF......FFFFFFFFFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS.............RF..FFMMMMMFFMMMMMMFFFFFF.FF.....FF.....FFMFFFFF.....FF..FFFFFFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS..FF.........R..FFFMMMMMFFMMFFFFMFFFFFFFFF....FF.....FFFFFFFF......F.FFFFFFFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS...F.......F.RRFFFFFMFFMMMMMMFFFFFFFFFFFFFF....FFFF...FFFFF.........F.FFFFFFFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS..F.......FF.R.FFFFMMFMFFFFMFMFFFFFMFFFFFF....FFFFFF..FFFMF...........FFFFFFFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS..F........FFFRFFFMMMMFFFFFFMFFFFFMFFFFFFFFF.F.FFFFFF..FFMFF..........F.F.FFFFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS....FF....FFFRFFFFMMMFMFFFFMMFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF.......F.F...FFFFFFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS..........FFFFRFFFFMMMMFFFFFFFFFMFFFFMMFMMFMFFFFFFFFFFFFFFFFF......F.FFFFFFFFFF.F",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS............FFFRRFF.FFMMMMMMFFFFFFFFFFFMFFMMFFFMFMMMFFFFFFFFFF.......FF.FFFFFFFFFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSFF....FF....FFFFRFF.FFFFFMMMMFFFFFFFFFFFFFFMFFFMMMMMMMFFFFFFMFF.......FFFFFFFFFFFFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS.FMFF..FF..FF.FFFRRFFFFMFFFMMFFFFFFFFFFFFFFFFFFFMFMMMMMFFFFFFFFF........FFFFF.FFFFFFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS..MMFF..FF..F.FFFFR.FFFFMFMMMMMFFFFFFFFFFFFFFFFFFFMMFFFFFFFFFFFF.........FFFFF.FFFFFFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSSS...MMFF.F......FFFFRR.FMMMFMMMFMMFFFFFFMMFFFFFFFFFMFFFFFMFFFFFFF.FF.......FFFFFFFFFFFFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSSS.....FFFFFFF...FFF.RRR..FFMFMMMMMMMFMFFMMFFFFFFFFFFFFFFFMMMFFFFFFFFF.......FFFFFF..FFFFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSSS.....FMFFMMF.FF..FRR..R.FFFFFFMMMMMMMMMMFMMFFF.FFFFFFFFFFMFMFF.FFFFFF.......FFFF.FFFFFFFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSSS.......FFFFF.F.FF.RR.FRRFFFFFFFMMFMMMMMFMMFFFFFFFFFFFFMMFFMMFFFFFFFFFFF.......FF...FFFFFFFF",
+  "SSSSSSSSSSSSSSSSSSSSSSSSR......FFFFF..FFFF.RR.FFR..FFFFMFMMMMFFMMMMFMFFFFFFFFFFFMMMMMMMFFFFF.FF.........F..FFFFFFFFFF",
+  "SSSSSSSSSSSSSSSSSSSFF.F.R......FFFFFF.FFFRR.F.FFR.FFMMMMFFMFFFMMMMMFMFFFMFFFFFFFFMMMMMMMFFF...FF.......FFFFFFFFFFF.FF",
+  "SSSSSSSSSSSSSSSSSSFF.FF.R.......FFFFF..FRR..FFFFRFMMMMMFFFMFFFFMMMMMMFFFFMFMFFFFMMMMMMMMFFF......F....FFFFFFFFFFFFFFF",
+  "SSSSSSSSSSSSSSSSFFFFFFFRR.....FFFFFFFF.RRF..FFFFRFFMMMMMMMMFFFFMMMMFMFMFFFFFFFMFMMMMMFMFF........FF...F.FFFFFFFFFFFFF",
+  "SSSSSSSSSSSSSSFF.FFFFFFR.....F.FFFFFFRRFF..FFFFR.FMMMMMMMMMFFFMMMMMMMFFFFFFFFFFFMMMMMMFFF......FFF....FFFFFFFFFFFFFFF",
+  "SSSSSSSSSSSSSFMFFFFFFMFR....F.FFFFFFRRFFFFFFFFFRFMMMMMMMMFFFFFMMMMFFFFMMMFFFFFFMMMMMFFFF.....F.FF.....FF.FFFFFFFFFF.F",
+  "SSSSSSSSSSR..FMMMMFFMMFR...FFFFFFMRRRFFF.FFFFF.RMFMMMMMMMMMFFMMMMMMFFFMMMMMFFFMMMMMMF........FFFFFFF..FF.FFFFFFFFMFF.",
+  "SSSSSSSSF.R.FFFFMMFFMMFR.FFFFFFMFRRFMFF.FFFFM..RMMMMMMMMMMMMFFMMMMMMFFFMFFFMFFMMMMMMF........FFFFFFF.FFFFFFFFFFF..FF.",
+  "SSSSSFFFMFRFFMMMFMMMMMRRFFFFFFFFRRMMFFFFFFMMFFMRMMMMMMMMMMMMFMMMFMFMMMMMFFMFFMMFMFMM.........FFFFFFF..FFFFFFFFFFF....",
+  "SSFFFMFFMMRFFMMMMMMMFFR.FFFFMMRRRFFFFFFFFFFMFMFRMMMMMMMMMMMMMMMFMMFMMFMMFFFMMFFFFMMF.........FFFFFFFF..FFF.FFFFFFF...",
+  ".FMMMMMMMMRFFMMMMMMMMRRFFFFFMMRFMFFFFFFMFFMMMMRRFMMFFMMMMMMMFMMMFMMMMMMFMMMMFMFFFFFF..........FFFFFFF.FFF...FFFFF....",
+  ".MMMMMMMMMRMMMMMMMMMMRFFFFFFFRFFMFMFFFFMMFMMMFRMMMMMMFMMFMFFFFFMMMMMMMFFMMMFFFFMMFFF.........FFFFFFFFFFFFF.FFFFFF....",
+  "FFMMMMMMMMRMFMMMMMMMMRFFFFFFMRFMMFMFMFMMFMMFMFRMMMMMFRFFFMFMMMMMMMMMMFFFFMFMFMMMFFFF.........FFFFFMFF.FFFF.FFFFFF...S",
+  "FMMMMMMMMMRMMMMMMFMMRRFFFFFFRRFMMMMMMMMMMMFFMMRMMMMFMRFFMMMMFMFMMMMMFFFFMMFFFMMMMFF..........FFFFFFF.F.FFFFFFFFFF..SS",
+  "FFMMMMMMMMRRMMMMMFFMRFFLFFFFR.FMMMFMMMMMMMFMMMRMMMMFFRFFMMFMMFMMMMMMMMMMMMMFFFFFFFF.........FFFFFFF.FFFFFF.FFFFFF..SS",
+  "MMMMMMMMMMMRFFMMMMMFMMLLLMFRRFFMMFFFMMMMMMFFMMMMMMMMRRMFMFFMFFMMMMMMMMMMMFMMMFFFFFF.........FFFFFF..FFFFFFFFFFFFF...S",
+  "MMMMMMMMMMMRFFMMFMMFMMLLFFFRFMMFMMFMMMMMMMMMMMMMMMMRRMMMMMFFMFMMMMMMMMMMMFMFFFFFFF...........FF......FFFFFFFFFFF..SSS",
+  "MMMMMMMMMMMRMMMMMMMFFFF.FFFRFFMFMFFFMMMMMMMMFMMMMMRRMMFMMMFFFFMMMMMFMMMMMFFFRFFFFF...........FF.F...F.FFFFFFFFFF..SSS",
+  "MMMMMMMMMMMRFMMMMMMFMMFFF.RF.FFMMMMMMMMMMMMMFMMMMFRMMFFMMMFFFMMMMMFFLLMMFFFFR....F...............FFF.F.FFFFF.FFF.SSSS",
+  "MMMMMMMMMMMRMMMMMMFFFMFFFFR..FFMMMMMMFMMMMMMMMMFMMRFFFFFFFFFFMMMMFFLLLMFFFF.R.................F.FFFFFFFF.FFFFFF..SSSS",
+  "MMMMMMMMMMMRFMMMFFFFFMFFFRR.FFMFMFMMMMMMMFMMMMFFMFRFFFFMMFMFFMMFMMMLLLMFMFF.R.....F............FFFFFFFFF.FFFFFF..SSSS",
+  "MMMMMMMMMMFRFFFFFMFFFFFFFR.FFFMFMMMMMMMMMMMMMFMMFFRRMFFFMFMFMMMMMMMMMMMMMFFFR....FF............FFFFFFFFFFFFFFFF..SSSS",
+  "MMMMMMMMMMFRFFFFMFFFMFF.RR.FFFMMMMMMMFFFFMMFMFFFMFFRFFFFFFFMMMFMMMMMMMMMFFFFR....F..............F.FFFFFFFFF..FF..SSSS",
+  "MMMMMMMMMMFRFFFFMMFFFMF.R..FMMMMMMMMFFFFFFFFMFFFFFFFR.FFFFFMFFFMMMFFMMFFMFFFR...F.................FFF..FFFFFFFF.SSSSS",
+  "MMMMMMMMMMFFRFFFFFFFFF.RR.FFFMMMMFMMFFFFFFFFFFFFFFFFRFFFFFMFFFFMMMFFMFMMFFFFR.FF...................FF...FFFFFFF.SSSSS",
+  "MMMMMMMMMMFFRFFFFFFFF..RFMMMMMMMMMMMFFFFFFFFFFFFFFFMRRFFFFFFFFFMMMMFMMMFMFFFR................F..........F.FFFF.SSSSSS",
+  "MMMMMMMMMFFFRFFFFFFFF.RRMMMFMMMMMFFFFFFFFFMMF..MMFFMFRFFFFMFFFMMMMFFFMMMFF.FR............................FFFFF.SSSSSS",
+  "MMMMMMMMMFFFRFFFFFFF.RRFMFMFMMMMFFFFFFFFMFFFFFFFFMFFRRFFMLLFFFFRMMFFFMMFFFF.R..............................FF.SSSSSSS",
+  "MMMMMMMMFFFFFMFFFFFFRRRFFMMFFMMMFFFFFFMMMFFFFFFFFF.FRFFFFMMMFMFFRFFMMMFFFFF.R....................FF........FF.SSSSSSS",
+  "MMMMMMMMMF.FFFFFFFFRRFRMMMMFFFMFFFFF.FMFFFFFFFFFFFF.RFFFMMMFFFFMRMMMMFFFFFF..R..............................F.SSSSSSS",
+  "MMMMMMMMFM.FMFFMFFFRFFFRFMMFMFFFFFFF.FFFFFFFFFLLMMF.RFFFFFFFFFFFRRMFFFFFFFFF.R.................F.............SSSSSSSS",
+  "MMMMMMMMMF.FFFFFMFRMMFFRFFFFMMFFFFFFF.FMMMFFFFLLFMF.R.FFFFFFFFFFMRFFFFFFFFFF.R................F..............SSSSSSSS",
+  "MMMMMMMMMFFFFFFFFRRFMFFRMMFMMMMMFFFFFFFMFFFFFFFMFFF.RR......F.FFFRRFFFFF.FF..R..............F.F..............SSSSSSSS",
+  "MMMMMMMMMM..FFFFRRMFMFFRRMFMMMMMMMMMF.FFMFFFFFFFFF...R.........FFFRFFFFF..F..R.............FFF.F.............SSSSSSSS",
+  "MMMMMMMMMM..FFFFRMFFFFF.R.FFFMMMMMMMFFFMFFFFFFFFF....R..........FFRFF.F..FF..R............F.FFF..............SSSSSSSS",
+  "MMMMMMMMMF..FFFFRFFMFF..RR.FFFFMMMMMFFFFFFFFFFFF.....R...........FRR.F...FF..R............FF.................SSSSSSSS",
+  "MMMMMMMMMM..FFFRRMMMMF..FRFFFFFFFFFFFF.FFFFFFF........R............R.F...FFFFR...............................SSSSSSSS",
+  "MMMMMMMMMMF..FFRFMMFFFMMFRRFFFFFFFFFF.FFFFMF..........RR...........RRF........R............FFFFFF...........SSSSSSSSS",
+  "MMMMMMMMMMF..FFRFMMFFFMFFFR.FFFF..FFF.FFMMMF...........RR...........R.........R............FMFFFF...........SSSSSSSSS",
+  "MMMMMMMMMMM...FRMMMMMMMFFFRRFFF...FFFFFFFFMF............RR..........R.........R............FM.FFF..........SSSSSSSSSS",
+  "MMMMMMMMMMF...FRFMMFFMMFFFFRFF....FFFFFFFFFFF............RR.........RR........R...........FFF..............SSSSSSSSSS",
+  "MMMMMMMMMMF...RRMMMMMMFMMFFRRFF...FFFFMFFFFFF.............RRRR.......R........R..........FMFF..............SSSSSSSSSS",
+  "MMMMMMMMMMF....FMFMMMMMMFFFFRFFF..FFFFMMMMFF.FFFFFFF..........RRRRR..RR.......RR.........FMM...............SSSSSSSSSS",
+  "MMMMMMMMMMF....FMFMMMFMFFFFFRFFFFFFFFFMMMMMFFMFFMFFFFF............RRRRRRR......R...........FFFF............SSSSSSSSSS",
+  "MMMMMMMMMMFF...FFMMMFFMMFFFFRRFFFFFFFMFMFFMMMMMFMMFFFFF.............R.R.RRR....R...........FFFF.............SSSSSSSSS",
+  "MMMMMMMMMMMF...FMMMMFFFFFFFFFRFFFFFFFMMMMFMMMFFFMMMMFFFFFF............RR..RRR..R............F...............SSSSSSSSS",
+  "MMMMMMMMMMMFF..FMMFFFFFFFFMMFRRFFFFMMFFMMMMFMMMFMFFFFFFFF...................RRRR............................SSSSSSSSS",
+  "MMFMMMMMMMMFFFFFFMFFFFMFFFMMMFRFFFFFMFFMMFMFMMMFMFMMMFF.FRRR..................RRR............................SSSSSSSS",
+  "MMMMMMMMMMFMFFFFFFLLMFFMMMMMMFRFFFFFFFFFMMMMFMMFMMFFFFF.RR.R...................RR............................SSSSSSSS",
+  "MFMMMMMMMMMFFFFFFFLLLFFFFFFMMMFFFFFFFMFMMMMFFFMMFFFFFFRRRFFFR...................RR...........................SSSSSSSS",
+  "MMMMMFMMMFMMMFFFFFLLLFFFFFFMMMMFFFFFMMMMMMMFMMMMFFF.RRRFFFFFRR..................RR............................SSSSSSS",
+  "MMMMMMMMFMMMFMFFFFFF.FFFFFFMMMMFFFFMFFFMMFFMMMMMFFRRR..FFFMFFRR..................RR...........................SSSSSSS",
+  "FFFFMMFMFMFMMMMFFFFRM.FFFFFMMMMFFFFFFFFMMMMMMMMMRRRF.F.FMFMFF.RR.................RRR...........................SSSSSS",
+  "FFFFMMFFFMMMMMMFFFFRFMF.FFFMMMMFFFFFFFFFFMMMMMRRRFMFFFMMMFFMFF.R.................RRRR..........................SSSSSS",
+  "FFFFMFMFFMMMMFF.FFRRFFFFFFFMMMRRFFFFMMMMMMMMMMRMMMMMMMMMMFFFFF.RR.................R.R...........................SSSSS",
+  "FFFFFFFMFMMMMMF.FMRFFFMFFFFMMMFRFFFFMMMMMMMMMMMMMMMMMMMMMFFFFF..RR................R..RR.........................SSSSS",
+  "FFFFFFFFMFMMMF..FFRFFFMMFFFFFFFRFFFFMMMMMMMMMMMMMMMMMMMMMFFFFFF..RR...............RR..RRR........................SSSS",
+  "FMFFFFMFMMMMMF..FMRFFMMMMFFFFFFRMFFMFMMMMMMMMMMMMMMMMMMMMFFFF......R..............RR....RRR......................SSSS",
+  "FMFFFFFMMMMMFF...FRFMMMMMMFFFFFRRMFFMMMMMMMMFMMMMMMMMMMMMMFFF.......RR............RR......RRRRRR..................SSS",
+  "FFFFFMMMMMMMMF..FRRFMMMMMMFFFF.FRFFFFFFMMMMMFFMMMMMMMMMMMFFF.........RR............R...............................SS",
+  "FFFFMMFMMMMMMF.FFRMMMMMMMMMFFF.FRMFFMMFMMMMMFFMMMMMMMMMRMFFF..........RR...........R...............................SS",
+  "FFFMMFMMMMMMMFFFFRMMMMMMMMMFFFFFRFMMMMMFMMMMFMMMMMMMMMMRRRFF...........RRR.........R................................S",
+  "FFFMMFMMMMMMMFFFFRMMMMMMMMMMFFFFRRFFMFMMMFMMMMMMMMMMMMMMMRRR.............RR........R........LLL......................",
+  "FFFFFMMMMMMMF..FFRMMMMMMMMMMFMFFFRFMMFFFFFFFFMMMMMFMMMFMMMFRRR............RRR......R........LLL......................",
+  "MMFMMMMMMMMMF.FFMRFMMMMMMMMMMMM.FRFFMMMFFFFFMFMFMMMMMFFFMMFF.RRR............RR.....R.................................",
+  "MMMMFMMMMMMMFFFFRRMMMMMMMMMMMMMF.RRRRFMFF.FMFFMMMMMMFMMFMFFF...RRR............R....R...........................SS.SSS",
+  "MMMMMMMMMMMFFFMFRFMMMMMMMMMMMMMF....RFF...MMFFMFFMMMMMFMFFFF.....RRR...............R.S.......................SSSSSSSS",
+  "MMMFFFMMMMMMFFFFRMMMMMMMMMMMMMMF....R....FMMMMMMMRRMMMFFFFFFF......RR..............R.SSS....................SSSSSSSSS",
+  "MMFFFMMMMMMMFFFFRMMMMMMMMMMMMMMF....RR..FFFMMMMFFFRRRF..FFFFF.......RRR.........SSSRSSSSS..................SSSSSSSSSS",
+  "MMMMMMMMMFMFFFFFRMMMMMMMMMMMMMMF.....RFFMMMFFFFFMFFFRRMFFFFFFF........RRR......SSSSSSSSSSS................SSSSSSSSSSS",
+  "MFMMFFMMFFMFFFFFRMMMMMMMMMMMMMMF....FRMMMMMMMMMFMMFFFFRRFFFFFFF.........RRR....SSSSSSSSSSS...............SSSSSSSSSSSS",
+  "MMMMMFFFMMFFFFFRRFMMMMMMMMMMMMMF.FFFMRMMMMMMMMFFFFFMMMMRRRFFFFF...........RRR...SSSSSSSSSSS.............SSSSSSSSSSSSS",
+  "FMMFFFFMMFF.FFFMMMMMMMMMMMMMMMMFFMMMFRMMMMLLMMFFFMMMMMMMMRFFMF..............RRR.SSSSSSSSS..............SSSSSSSSSSSSSS",
+  "FMMFFMFMF..FFFMMMMMMMMMMMMMMMMMFFFMMMRMMMMLLMFMMMFMMFMMMFRRFFF.................SSSSSSSSS...............SSSSSSSSSSSSSS",
+  "FMMMFFMFFF.FFFMMMMMMMMMMMMMMMMMFFFFMMRLLFFLL.FMMMMFFFMMMMMRRFFF...............SSSSSSSSSS..............SSSSSSSSSSSSSSS",
+  "MMFMMFFFFFFFFFMMMMMMMMMMMMMMMMMFFFMMLRRLFFFFFFFFMMFMMMMMMMMRMF.............S.SSSSSSSSSS...............SSSSSSSSSSSSSSS",
+  "MMMMFFFFFFFFFMMFMMMMMMMMMMMMMMFFFMMMMFRFFFFFFFLLFFFMFMMMMMMRRF..............SSSSSSSSS.................SSSSSSSSSSSSSSS",
+  "MMMMFFFFFFFFFMMMMMMMMMMMMMMMFFMFFMMMMFRFFFFFFFLLFFFFMMFMMMMMRR..............SSSSSSSS.................SSSSSSSSSSSSSSSS",
+  "FFMMFFMFFFFFFMMMMMMMMMMMMMMMMMMMMMMM.FRFMMMMFFLLMFMMMFFFFFFFFR............SSSSSSSSSS.................SSSSSSSSSSSSSSSS",
+  "FFMMFFFMFFMMMMMMMMMMMMMMMMMMMMMFMMMMFFRFMMMMFFFMFFFFFMFFF.....R............SSSSSSSSS.................SSSSSSSSSSSSSSSS",
+  "FFMMFMFFFFFFMMMMMMMMMMMMMMMMMMMFMMMM.FRFMMMMFFFFFRRFMM..FFF...RR...........SSSSSS....................SSSSSSSSSSSSSSSS",
+  "MMFFFMMMFFFMMMMMMMMMMMMMMMMMMMMMMMMMFFRFMMMMFFFF..RRRMF...F....R...........SSSSSS....................SSSSSSSSSSSSSSSS",
+  "MFFFFFFFFFFMMMMMMMMMMMMMMMMMMMMMMMMFFFFRMFFFFFFF..FFFRRF..F....SSSSSS.S....SSSSS........F.............SSSSSSSSSSSSSSS",
+  "FFFFFFFMMFFMMMMMMMMMMMMMMMMMMMMFFMFFFFFRFFFFFFFF.FMFFFRR....SSSSSSSSSSSS....SSSSSS.....F.............SSSSSSSSSSSSSSSS",
+  "FFFFFFFFFFMMMFMMMMMMMMMMMMMMMMMMFFMF..FRFFFFFFFF.FFFFFMFR.SSSSSSSSSSSSSS......SSSS..FFFFF............SSSSSSSSSSSSSSSS",
+  "FFFFFFFFMMMMMMMMMMMMMMMMMMMMMMMMFFFFF..RFFFMMMFF.FFFLMFFFSSSSSSSSSSSSSSSS....SSSSS.FF................SSSSSSSSSSSSSSSS",
+  "FFFFFFFFMMMMMMMMMMMMMMMMFMMMMMMMMMFFF..RFFMFMMFF.FMLLMMMFSSSSSSSSSSSSSSSSS...SSSSS...................SSSSSSSSSSSSSSSS",
+  "FFFFFFFFMMMMMFMMMMMMMMFMMMMMMMMMMMFFF..R..FFMMFF.FMLLFMFFSSSSSSSSSSSSSSSS..SSSSSS......FF............SSSSSSSSSSSSSSSS",
+  "FFFFFFFMMMMMMMMMMMMMMMMMMMMMMMMMMFFFFF..R.FFFFF..FFLLMMMFSSSSSSSSSSSSSSSS..SSSSSSFF...F...F..F.....SSSSSSSSSSSSSSSSSS",
+  "FFFFFFFMMMMMMMMMMMMMMMMMMMMFMMMFFFFFFM..R.........FFMMFF.SSSSSSSSSSSSSSSS...SSSSS....FFFF...F......SSSSSSSSSSSSSSSSSS",
+  "FFFFFFFFMMMMMMMMMMMMMMMFFFMFMMMFFFMMFF.SSSSSS......FFFFSSSSSSSSSSSSSSSSSSSSSSSSSS.....FF........SSSSSSSSSSSSSSSSSSSSS",
+  "FFFFFFFMMMMMMMMMMMMMFFFMFMMMFMMMFFFFSSSSSSSSSS.....FFMFSSSSSSSSSSSSSSSSSSSSSSSSSS.F.FF.FFF.SSSSSSSSSSSSSSSSSSSSSSSSSS",
+  "FFFFFFFMMMFMMMMMMFFFMMFFFMMMFMMMFFFSSSSSSSSSSS.F..FFFFSSSSSSSSSSSSSSSSSSSSSSSSSSSS..FF..F..SSSSSSSSSSSSSSSSSSSSSSSSSS",
+  "FFFMMFFFMMMMMMMFMFMFFMFFFMMMFFMFFFFSSSSSSSSSSSSFF.FFFMSSSSSSSSSSSSSSSSSSSSSSSSSSSS....F..SSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+  "FFFFMFFMFMMMMFFFFMMFMFFFFMFFF.FF..SSSSSSSSSSSSSSF.FFFFFSSSSSSSSSSSSSSSSSSSSSSSSSS......SSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+  "MMFFFFFFMMMMFFFFFMMMMFFFFFFFF......SSSSSSSSSFFFFFFF.FFFSSSSSSSSSSSSSSSSSSSSSSSSSSS....SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+  "FFFFFFFFFMMMFFFFMMMMFFFFFF.FF...F.SSSSSSSSSFFFFFF.FFFFFSSSSSSSSSSSSSSSSSSSSSSSSSS.....SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS",
+  "FFFFFFFFFFMFFFFFFFMFFFFFFFFFF...FSSSSSSSSSSFMMFFFFFFFFFFSSSSSSSSSSSSSSSSSSSSSS........SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS"
+ ],
+ "targetCastles": [
+  {
+   "name": "会津若松城（黒川城）",
+   "tile": {
+    "x": 84,
+    "y": 16
+   }
+  },
+  {
+   "name": "土浦城",
+   "tile": {
+    "x": 94,
+    "y": 78
+   }
+  },
+  {
+   "name": "二本松城",
+   "tile": {
+    "x": 102,
+    "y": 12
+   }
+  },
+  {
+   "name": "水戸城",
+   "tile": {
+    "x": 104,
+    "y": 65
+   }
+  }
+ ],
+ "classification": {
+  "water": "タイル内DEMサンプルのNA（無効値）率50%超。境界または既存Sに接続する水面=S、それ以外=L",
+  "mountain": "起伏(p99-p1)500m以上またはp90標高1800m以上",
+  "forest": "起伏(p99-p1)200m以上、または平均標高300m以上かつ起伏120m以上",
+  "plain": "上記以外",
+  "reproductionOnV3": {
+   "method": "同じ分類を既存96x116へ適用しR/Lを除くタイルでv3と比較",
+   "perCode": {
+    ".": {
+     "total": 2694,
+     "match": 2617
+    },
+    "M": {
+     "total": 2996,
+     "match": 2948
+    },
+    "F": {
+     "total": 3452,
+     "match": 3187
+    },
+    "S": {
+     "total": 1389,
+     "match": 1375
+    }
+   },
+   "overallMatch": 0.9616,
+   "note": "起伏をmax-minで測ると全体90.6%（F→M過剰）。p99-p1で96.2%。v3生成時の記録基準（castles-real-coords.md）は起伏の定義が未明記のため、本生成はp99-p1と明記する"
+  }
+ },
+ "paddingCounts": {
+  "S": 1346,
+  "F": 990,
+  ".": 1310,
+  "M": 194
+ },
+ "sources": [
+  {
+   "kind": "elevation",
+   "ref": "国土地理院 地理院タイル 標高タイル（基盤地図情報数値標高モデル DEM10B PNG, z=10） https://cyberjapandata.gsi.go.jp/xyz/dem_png/10/{x}/{y}.png x=903-912,y=395-405 の110枚（うち404が9枚、全NA扱い）を2026-12-27に取得しAKが編集・加工して分類",
+   "license": "出典の記載のみで利用可能（地理院タイル一覧 区分2）"
+  },
+  {
+   "kind": "existing-terrain",
+   "ref": "src/map/data/tile-map.v3.json（Natural Earth海岸線・国土地理院標高タイル由来、出典は同ファイルsources参照）を無変更で埋め込み"
+  }
+ ],
+ "demTiles": [
+  {
+   "x": 903,
+   "y": 395,
+   "status": 404,
+   "bytes": 0,
+   "sha256": null
+  },
+  {
+   "x": 904,
+   "y": 395,
+   "status": 404,
+   "bytes": 0,
+   "sha256": null
+  },
+  {
+   "x": 905,
+   "y": 395,
+   "status": 200,
+   "bytes": 47045,
+   "sha256": "be70af150a27916a4b7a11cec498d03b66a2da8f93decd49c0f2688860c69524"
+  },
+  {
+   "x": 906,
+   "y": 395,
+   "status": 200,
+   "bytes": 9633,
+   "sha256": "29e1bb59269b05cad586fb61e56077cdadf70ccd83c0d7b12ee3405e90e422a6"
+  },
+  {
+   "x": 907,
+   "y": 395,
+   "status": 200,
+   "bytes": 58590,
+   "sha256": "bf54517aee662b3dfe4dc4bebab35e377cfd0d7c76c215190be6250ba77bee98"
+  },
+  {
+   "x": 908,
+   "y": 395,
+   "status": 200,
+   "bytes": 129298,
+   "sha256": "1e9ba888405af30744f9f23e21192bba4b6a3b9c51f4395c56a7247374621775"
+  },
+  {
+   "x": 909,
+   "y": 395,
+   "status": 200,
+   "bytes": 145500,
+   "sha256": "6138705cf6af0b2e5fa3d9b9026ea47b195f175cd390af23c4ab496331098cf3"
+  },
+  {
+   "x": 910,
+   "y": 395,
+   "status": 200,
+   "bytes": 135987,
+   "sha256": "af50cdf0320c44b2e03e2af0278b67cb4039a8557005dda0cdc6ea2fb9c67569"
+  },
+  {
+   "x": 911,
+   "y": 395,
+   "status": 200,
+   "bytes": 133572,
+   "sha256": "54b461aa9b3ee707388792c1714553c403bfbd3400dea7b5bfbcc44a7b2b9d6c"
+  },
+  {
+   "x": 912,
+   "y": 395,
+   "status": 200,
+   "bytes": 119776,
+   "sha256": "d8da86d296751a70057978619450b44691d0fba17fb66e7617dc45f50e48bec8"
+  },
+  {
+   "x": 903,
+   "y": 396,
+   "status": 404,
+   "bytes": 0,
+   "sha256": null
+  },
+  {
+   "x": 904,
+   "y": 396,
+   "status": 404,
+   "bytes": 0,
+   "sha256": null
+  },
+  {
+   "x": 905,
+   "y": 396,
+   "status": 404,
+   "bytes": 0,
+   "sha256": null
+  },
+  {
+   "x": 906,
+   "y": 396,
+   "status": 200,
+   "bytes": 53737,
+   "sha256": "c857ab252d9ecbf68aceb8b3344313a4f6daf18b8a711ddf23cd88e99fa4ff0c"
+  },
+  {
+   "x": 907,
+   "y": 396,
+   "status": 200,
+   "bytes": 119914,
+   "sha256": "37727ad78966184eda5c3d8752fb8eced3c2ccc2853a1a61e61cbe6ee2ee4283"
+  },
+  {
+   "x": 908,
+   "y": 396,
+   "status": 200,
+   "bytes": 144235,
+   "sha256": "5d7eec2134aae3f9ddffcf12c0c172583bd8a2886631ab5bbcd30f7643393a32"
+  },
+  {
+   "x": 909,
+   "y": 396,
+   "status": 200,
+   "bytes": 128813,
+   "sha256": "ddfdf92201d1d4e5cfa60b15965e8dd0e87831304b6940c60a5357a9c54c5a55"
+  },
+  {
+   "x": 910,
+   "y": 396,
+   "status": 200,
+   "bytes": 124435,
+   "sha256": "149e86ebfd0b61d2e32395e373dd141bdb51c3eb191539293053defd87cf78a5"
+  },
+  {
+   "x": 911,
+   "y": 396,
+   "status": 200,
+   "bytes": 133370,
+   "sha256": "2ddb1eb531a96db6d6bdd4acc6e5069ca1016cec6e30e58ae5e74951c725a013"
+  },
+  {
+   "x": 912,
+   "y": 396,
+   "status": 200,
+   "bytes": 136248,
+   "sha256": "2082931670e273896089d6337e586240d2c965555f8f7e79dfb015a3586ec5aa"
+  },
+  {
+   "x": 903,
+   "y": 397,
+   "status": 404,
+   "bytes": 0,
+   "sha256": null
+  },
+  {
+   "x": 904,
+   "y": 397,
+   "status": 200,
+   "bytes": 1968,
+   "sha256": "fa6967a415923680ea9c4ed8ea6ae41904a91a465d3bff4ed3da7a8ecb1fb398"
+  },
+  {
+   "x": 905,
+   "y": 397,
+   "status": 200,
+   "bytes": 42606,
+   "sha256": "9624a0a6b3051cc468da6b746117ef892075c59d28a42211c460bfbaa2480400"
+  },
+  {
+   "x": 906,
+   "y": 397,
+   "status": 200,
+   "bytes": 125006,
+   "sha256": "5ed6516552ea68441584a50dfc3ef0bcd2c7eefd656ce103fd485e3395dd8fdb"
+  },
+  {
+   "x": 907,
+   "y": 397,
+   "status": 200,
+   "bytes": 141602,
+   "sha256": "87c6769c923414ea2eee98bd3ea31ac042f75178a3ddbc6e198bfee116800792"
+  },
+  {
+   "x": 908,
+   "y": 397,
+   "status": 200,
+   "bytes": 145079,
+   "sha256": "95581e946bf7b8ef0e65ef1fe5ec6ae2643fca91a022b92f87818836ce3a3bf5"
+  },
+  {
+   "x": 909,
+   "y": 397,
+   "status": 200,
+   "bytes": 142646,
+   "sha256": "459f9da1094821b32a4762b96f6a725f9d8b69e1a0fcd771b974a0036bd630b8"
+  },
+  {
+   "x": 910,
+   "y": 397,
+   "status": 200,
+   "bytes": 138304,
+   "sha256": "589af713fb123c6679bdba1e0b935c44f78f17f59098ce1aaed8b72bc31c4f1f"
+  },
+  {
+   "x": 911,
+   "y": 397,
+   "status": 200,
+   "bytes": 127162,
+   "sha256": "5dbc4347211c0c49ba669dfc5e2ac4fb4d77bb017ef72da8dee0e0a3406d59d1"
+  },
+  {
+   "x": 912,
+   "y": 397,
+   "status": 200,
+   "bytes": 138152,
+   "sha256": "0d971b5290d8ddff6560944e27681b1413d44243471d88ec2ca6172d5b98fafa"
+  },
+  {
+   "x": 903,
+   "y": 398,
+   "status": 200,
+   "bytes": 52007,
+   "sha256": "91985a7d45dc1ac308817e34d2dfdf446d1d18a76699e6e7c920007b6bf648c9"
+  },
+  {
+   "x": 904,
+   "y": 398,
+   "status": 200,
+   "bytes": 113923,
+   "sha256": "f913ca37b09619f0448c9d3874cc0df29ac2f3f4804713debf6d999f690bf3f3"
+  },
+  {
+   "x": 905,
+   "y": 398,
+   "status": 200,
+   "bytes": 131787,
+   "sha256": "64bc2449835b2c28c5962694cfdfc9b2acca4442e08bcf9b55359f9a38f8c2a8"
+  },
+  {
+   "x": 906,
+   "y": 398,
+   "status": 200,
+   "bytes": 139043,
+   "sha256": "7f6bd8a97fab2691f6c5969664bb31cb360d9f3008e1f5a0de469fce6fb316d7"
+  },
+  {
+   "x": 907,
+   "y": 398,
+   "status": 200,
+   "bytes": 143704,
+   "sha256": "96c30a703877ac0ae7f3baf4499311efd3aa3dfecf91fde9d151d39f4cc45921"
+  },
+  {
+   "x": 908,
+   "y": 398,
+   "status": 200,
+   "bytes": 144011,
+   "sha256": "a200043e2c4cd1e8709d502ac00fbfb265103de6e29b4b9688b7dd65e7563633"
+  },
+  {
+   "x": 909,
+   "y": 398,
+   "status": 200,
+   "bytes": 144038,
+   "sha256": "5689729ec8edaa758be8b8144323c9de349586cd178447dd8063b19726e0e4f4"
+  },
+  {
+   "x": 910,
+   "y": 398,
+   "status": 200,
+   "bytes": 126571,
+   "sha256": "7f5c7de631dbebd5833344a200a4c1eba41c699fb3b609a7f1b71d2d629a63b2"
+  },
+  {
+   "x": 911,
+   "y": 398,
+   "status": 200,
+   "bytes": 136199,
+   "sha256": "e77d9407b871ac1e972f9da54a1ea7c92daa655d054f3404cdc7225ec3d1cb29"
+  },
+  {
+   "x": 912,
+   "y": 398,
+   "status": 200,
+   "bytes": 121741,
+   "sha256": "f0242697c4d4e47cd3acb76726aa7d696a5f84b05fe18e1569d421a45cd0a208"
+  },
+  {
+   "x": 903,
+   "y": 399,
+   "status": 200,
+   "bytes": 146970,
+   "sha256": "68aa70a2f0856de79e86d594a1e5b4c42c1b9c5ce0fb90f82bd72c2e823f4505"
+  },
+  {
+   "x": 904,
+   "y": 399,
+   "status": 200,
+   "bytes": 142510,
+   "sha256": "cfa9478f3e51d0cc5a8539cc6c44be20d2068278075d05df8cc3a88a38e02556"
+  },
+  {
+   "x": 905,
+   "y": 399,
+   "status": 200,
+   "bytes": 132854,
+   "sha256": "72235b336cccceb1fb20161f1286745617a84ab01b7d861811c4973f854c23a7"
+  },
+  {
+   "x": 906,
+   "y": 399,
+   "status": 200,
+   "bytes": 144249,
+   "sha256": "b2fdf9c9e492ae981d3928ed4247d56803725367ec2a7e620c4953e08ac67a45"
+  },
+  {
+   "x": 907,
+   "y": 399,
+   "status": 200,
+   "bytes": 141427,
+   "sha256": "4626f8969e3756cb10c77c5e9768976a52f6c564807f6057e43bb0e38ad143ad"
+  },
+  {
+   "x": 908,
+   "y": 399,
+   "status": 200,
+   "bytes": 143405,
+   "sha256": "b650d085b12c549e03631a226e4ca48a0afbc206d820b584336104e86e9f7a9b"
+  },
+  {
+   "x": 909,
+   "y": 399,
+   "status": 200,
+   "bytes": 133385,
+   "sha256": "da45b23dbc270eb32615de170c5f41b1e1c4fb2af0f826f33f6ecb6d6560bbc0"
+  },
+  {
+   "x": 910,
+   "y": 399,
+   "status": 200,
+   "bytes": 123602,
+   "sha256": "2b8c9d196f4fe8d2aab29aa3185fffa156c656beed339f1c39c9f99fd6b9bebc"
+  },
+  {
+   "x": 911,
+   "y": 399,
+   "status": 200,
+   "bytes": 138744,
+   "sha256": "31b8695c08311a01af7bc01deeb7d6bc12ab06701a61ef84afec65c64b60612b"
+  },
+  {
+   "x": 912,
+   "y": 399,
+   "status": 200,
+   "bytes": 44616,
+   "sha256": "335c2c2202e068890bd5779182dab61d4c7c8e673552e8e034c26877c2c033c5"
+  },
+  {
+   "x": 903,
+   "y": 400,
+   "status": 200,
+   "bytes": 147218,
+   "sha256": "09702175d0d6b100bf0672ecbdfc6cc56171c1d898e3ae8c38a4e49229c2f780"
+  },
+  {
+   "x": 904,
+   "y": 400,
+   "status": 200,
+   "bytes": 136704,
+   "sha256": "d224708998c2b7a01411f061da87c67af019614edbf7383116f0a4ca775b7891"
+  },
+  {
+   "x": 905,
+   "y": 400,
+   "status": 200,
+   "bytes": 138150,
+   "sha256": "f911ed3e644a969ad2f7144feb686d4dec7e3551b9f45de8adb3d84a929597ce"
+  },
+  {
+   "x": 906,
+   "y": 400,
+   "status": 200,
+   "bytes": 138679,
+   "sha256": "2c683bbf558ddcc0f36290520ae4bde93cc6315c480076707e6e4f4073fdac42"
+  },
+  {
+   "x": 907,
+   "y": 400,
+   "status": 200,
+   "bytes": 124202,
+   "sha256": "980b6ab06aa9359f11ded18b438678f71f22400e1bbc7ed40869960259920329"
+  },
+  {
+   "x": 908,
+   "y": 400,
+   "status": 200,
+   "bytes": 134288,
+   "sha256": "0b6deaf9110500d7fbf0fbeb5263e9b4f76627e96b404b0bcc2de77bf8ceb456"
+  },
+  {
+   "x": 909,
+   "y": 400,
+   "status": 200,
+   "bytes": 113059,
+   "sha256": "00acb38bd5593d5cd3089a6006acba3ce0153b9eb2fe2cfce4390974666ca362"
+  },
+  {
+   "x": 910,
+   "y": 400,
+   "status": 200,
+   "bytes": 117374,
+   "sha256": "3aaee7dc2fcbe29e4c123119b8dd8c28980a785a05d0f5259d2645959cfbf6c9"
+  },
+  {
+   "x": 911,
+   "y": 400,
+   "status": 200,
+   "bytes": 111536,
+   "sha256": "b77df35a4c8607d5ca64b538d3b7f2d85ebc3b2f7351be908a494d4f495e3751"
+  },
+  {
+   "x": 912,
+   "y": 400,
+   "status": 200,
+   "bytes": 4336,
+   "sha256": "4ee97abaa97ffc7f3fe4bccc8dab936e080e7c92bc825b7d7da809533de88645"
+  },
+  {
+   "x": 903,
+   "y": 401,
+   "status": 200,
+   "bytes": 146688,
+   "sha256": "385e9c48d5e2f61e3d4280e33d6e9f0380bd17c4f11410f141807848d7c55f9f"
+  },
+  {
+   "x": 904,
+   "y": 401,
+   "status": 200,
+   "bytes": 133582,
+   "sha256": "faec64aad564144d66a0e0e92f9efcb9a73b5d8df98a9a05f8a2c05fbfb6e107"
+  },
+  {
+   "x": 905,
+   "y": 401,
+   "status": 200,
+   "bytes": 137013,
+   "sha256": "81108915e37afc593440e172cd2f65e9d38b9ffd52864f331949a45190602100"
+  },
+  {
+   "x": 906,
+   "y": 401,
+   "status": 200,
+   "bytes": 143821,
+   "sha256": "1b63ba349b4023d418dc686e1fbe5018256a2224e2d6151a891082bd38625b05"
+  },
+  {
+   "x": 907,
+   "y": 401,
+   "status": 200,
+   "bytes": 128935,
+   "sha256": "3cb341a934d629f9bbecf0c9ee90b767983531a87bc9619b088d030e1e61deb7"
+  },
+  {
+   "x": 908,
+   "y": 401,
+   "status": 200,
+   "bytes": 89781,
+   "sha256": "13c2e083792c643f5b916abcf91e20ba67582976b51af101446c737c9b714d07"
+  },
+  {
+   "x": 909,
+   "y": 401,
+   "status": 200,
+   "bytes": 85131,
+   "sha256": "c78b3a24e172d3a8a5dbf4b52d4e1ce5d2bbf8cd896c5f67d31ed0aa704d5492"
+  },
+  {
+   "x": 910,
+   "y": 401,
+   "status": 200,
+   "bytes": 102866,
+   "sha256": "2cd888c92f156c1a568ea30cd7d7f0aad00a8ee9c86e178a4bfd8140a241ac20"
+  },
+  {
+   "x": 911,
+   "y": 401,
+   "status": 200,
+   "bytes": 86751,
+   "sha256": "cd6e53859ecf5e1c40e9ea3e5781bf78f0a0a4cec681de13e046792c78e23cb2"
+  },
+  {
+   "x": 912,
+   "y": 401,
+   "status": 200,
+   "bytes": 1177,
+   "sha256": "16ccd47e831509d5904de45c8b9ce6e4ba5d84d385cad8a90c5093270f0eb5c0"
+  },
+  {
+   "x": 903,
+   "y": 402,
+   "status": 200,
+   "bytes": 144074,
+   "sha256": "05a2cf8b346f8eca6ace613a6c498f991511f3c9296335411c53834dc240f39d"
+  },
+  {
+   "x": 904,
+   "y": 402,
+   "status": 200,
+   "bytes": 140643,
+   "sha256": "6283edc9e0e461544a7ddaa3bb9a7e22456064fb1c9982ce50496f1ba6e61b63"
+  },
+  {
+   "x": 905,
+   "y": 402,
+   "status": 200,
+   "bytes": 138101,
+   "sha256": "f38d3c3dbe273ad6f423e16102843fa43d3a90aeffaddaa74d3b6f52014a5ea9"
+  },
+  {
+   "x": 906,
+   "y": 402,
+   "status": 200,
+   "bytes": 145363,
+   "sha256": "faee2b0ade25d0aa8f835a6d1b292111546a72593f075026ccebf2db23a0c139"
+  },
+  {
+   "x": 907,
+   "y": 402,
+   "status": 200,
+   "bytes": 146128,
+   "sha256": "02db21e2b074d0fcdd524de83c138e8f52f21132bb3848492dda8e8ab1b26232"
+  },
+  {
+   "x": 908,
+   "y": 402,
+   "status": 200,
+   "bytes": 111478,
+   "sha256": "715db1a6b9000da3b12051352bb445678a2aedbdcdb2ff11bc9a6973565b0c78"
+  },
+  {
+   "x": 909,
+   "y": 402,
+   "status": 200,
+   "bytes": 84136,
+   "sha256": "474b43d0ceb49ad37f90f161521982b41cd3b6f5c03b5447c0fefdb0abcff6ba"
+  },
+  {
+   "x": 910,
+   "y": 402,
+   "status": 200,
+   "bytes": 98506,
+   "sha256": "a4e954e1ee5451169c0908b362f5c5b86d9d21eb269dfdbc7e4ffb475c5ddf40"
+  },
+  {
+   "x": 911,
+   "y": 402,
+   "status": 200,
+   "bytes": 96697,
+   "sha256": "0593c08a5eca54669f0de9d6e46d1d00d6901c6049bbbb2aa7dfc2adc9d771bc"
+  },
+  {
+   "x": 912,
+   "y": 402,
+   "status": 200,
+   "bytes": 32477,
+   "sha256": "dd0027f8d6581b9151297ad969b8ecd237c466e55fd2a23f3ef15b992d1e96a9"
+  },
+  {
+   "x": 903,
+   "y": 403,
+   "status": 200,
+   "bytes": 144532,
+   "sha256": "5a48b101f15bcae632330ea59767baaecb75132944fed636fc993761ab85f121"
+  },
+  {
+   "x": 904,
+   "y": 403,
+   "status": 200,
+   "bytes": 143289,
+   "sha256": "b2954bd178b58861c267e2cd54809a75c5c4a5b7761932bd1128c6b7ceee8b5e"
+  },
+  {
+   "x": 905,
+   "y": 403,
+   "status": 200,
+   "bytes": 143153,
+   "sha256": "62ef8e7b20d5a029a4c75214820586484ab0ae017ac28c1c27fe8b6c63623ccd"
+  },
+  {
+   "x": 906,
+   "y": 403,
+   "status": 200,
+   "bytes": 134825,
+   "sha256": "b6a27f63bcc07a52c7808519b6b0d710dec0771ec1f8796ba1194e5a0c4c17fe"
+  },
+  {
+   "x": 907,
+   "y": 403,
+   "status": 200,
+   "bytes": 145265,
+   "sha256": "eb87450cb01fcb10550356b368603f4c99aa98dfc2d5db37adfe6672f6411c11"
+  },
+  {
+   "x": 908,
+   "y": 403,
+   "status": 200,
+   "bytes": 117792,
+   "sha256": "ef5dcd55218341185d7e3da1ab85a9d3b95fcb107844b1ee201e5b13f912acd4"
+  },
+  {
+   "x": 909,
+   "y": 403,
+   "status": 200,
+   "bytes": 74416,
+   "sha256": "21f3fa6446efdf51ab2a2c926bbbba6bf6f3515c6a657100d0811cc4037ac323"
+  },
+  {
+   "x": 910,
+   "y": 403,
+   "status": 200,
+   "bytes": 81225,
+   "sha256": "b33dba16b3c098e7fa19ad16a56f34c1e7bae5da2f2169e0d7504e281d3f0601"
+  },
+  {
+   "x": 911,
+   "y": 403,
+   "status": 200,
+   "bytes": 74153,
+   "sha256": "2e47ae9f999b0a07c63fa0532456b70a1fffbaee455368cb67580e9fcffd3f5c"
+  },
+  {
+   "x": 912,
+   "y": 403,
+   "status": 200,
+   "bytes": 14388,
+   "sha256": "068dbe71ca0049807c36f5df844f31d3f84f4b26e8cd04ca3b0b4212b16ce676"
+  },
+  {
+   "x": 903,
+   "y": 404,
+   "status": 200,
+   "bytes": 143303,
+   "sha256": "e1f7974ba436b8f26641f62f7d4c5cc92166127bbcfd841a97298425af4e8742"
+  },
+  {
+   "x": 904,
+   "y": 404,
+   "status": 200,
+   "bytes": 147962,
+   "sha256": "0f33c47c5dca2be2103edfdc39633e1752e3edd753e71ab18a5846a7d10e30f2"
+  },
+  {
+   "x": 905,
+   "y": 404,
+   "status": 200,
+   "bytes": 146932,
+   "sha256": "a02a4dd244dd8b474daac421c9d35e9ce20b43a277b2f6185da6231db1f7967d"
+  },
+  {
+   "x": 906,
+   "y": 404,
+   "status": 200,
+   "bytes": 133895,
+   "sha256": "2013efad4d526eac99e227c5d499e26ff4c42555b1445761df256b25f0fc8f10"
+  },
+  {
+   "x": 907,
+   "y": 404,
+   "status": 200,
+   "bytes": 128330,
+   "sha256": "a9b537d5562a392429cdcdccdef1e5686c7266bcd53f79292a6d1b651a51c588"
+  },
+  {
+   "x": 908,
+   "y": 404,
+   "status": 200,
+   "bytes": 64337,
+   "sha256": "af9d3b5579318789f062694cd6a03977aa914eab89e096455f3aeae72a660ff6"
+  },
+  {
+   "x": 909,
+   "y": 404,
+   "status": 200,
+   "bytes": 58326,
+   "sha256": "5e947115ea39f32ac644b50399ccdb0dab9220a562648cc37225a2c0b49aa616"
+  },
+  {
+   "x": 910,
+   "y": 404,
+   "status": 200,
+   "bytes": 129326,
+   "sha256": "ea282da32c39b4b698ab4d4673794354cd5658a27e92a9b0de98b1469298ee7f"
+  },
+  {
+   "x": 911,
+   "y": 404,
+   "status": 200,
+   "bytes": 42469,
+   "sha256": "dc4d544a8d1d0f206936c4dc9237bfe03ae8ee0029fac611506b554ff1245da2"
+  },
+  {
+   "x": 912,
+   "y": 404,
+   "status": 404,
+   "bytes": 0,
+   "sha256": null
+  },
+  {
+   "x": 903,
+   "y": 405,
+   "status": 200,
+   "bytes": 143359,
+   "sha256": "dd93af8c7f8c83517027c3ed36b4cb80260325b485144d903f568ab884828cc9"
+  },
+  {
+   "x": 904,
+   "y": 405,
+   "status": 200,
+   "bytes": 145670,
+   "sha256": "4007325825f6edc68fba3e36784585b1f0c1a96f28552905b23815b3cc9fa935"
+  },
+  {
+   "x": 905,
+   "y": 405,
+   "status": 200,
+   "bytes": 125759,
+   "sha256": "54646b11b3bae5ccb342e4ad471ad935060e48dc119d30f9de99af52a4015f9e"
+  },
+  {
+   "x": 906,
+   "y": 405,
+   "status": 200,
+   "bytes": 47274,
+   "sha256": "283384d98083a4166b467f68f3da0fd31570d288ec01131a6becaf947377ebca"
+  },
+  {
+   "x": 907,
+   "y": 405,
+   "status": 200,
+   "bytes": 95924,
+   "sha256": "b13ac414fec13a093c5342147f83db8793e9edf8e26569cc9dd61b03c8873be1"
+  },
+  {
+   "x": 908,
+   "y": 405,
+   "status": 404,
+   "bytes": 0,
+   "sha256": null
+  },
+  {
+   "x": 909,
+   "y": 405,
+   "status": 200,
+   "bytes": 40452,
+   "sha256": "d7e3368b95d24fb43dac1dcaa84dadd5f28bdafd606215457dfeedc2ec099f37"
+  },
+  {
+   "x": 910,
+   "y": 405,
+   "status": 200,
+   "bytes": 54187,
+   "sha256": "eea628091697a5ade20cf3f4d0e407727d660dd666b20ce7f3779ea18730cf79"
+  },
+  {
+   "x": 911,
+   "y": 405,
+   "status": 200,
+   "bytes": 4096,
+   "sha256": "f58a1222429d38fad46bd91abd44668d0ef6ca96bdba6c1e43b1648c2d92005b"
+  },
+  {
+   "x": 912,
+   "y": 405,
+   "status": 404,
+   "bytes": 0,
+   "sha256": null
+  }
+ ],
+ "generatedAtJst": "2026-12-27 21:45枠"
+}
