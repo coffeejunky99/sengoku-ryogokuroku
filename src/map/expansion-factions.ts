@@ -127,6 +127,90 @@ export const INDEPENDENT_FACTION_CANDIDATES: readonly FactionDisplayCandidate[] 
   },
 ];
 
+/**
+ * Next four houses CJ may need colours for (2026-12-27 19:45 check):
+ * Sano/Ota already fight as plain-flag test factions in the 19-castle
+ * build, Ashina (Kurokawa) and Sugaya (Tsuchiura) wait on the wide-area
+ * terrain. Colours were picked by grid search (Lab lightness 28-68 so
+ * white kamon stays readable) maximising the minimum CIE76 ΔE against
+ * the seven colours above plus road/plain/sea/forest/mountain; every
+ * candidate keeps ΔE >= 35 to all seven and to the surfaces. Kamon is
+ * reported, never invented: Sano's tomoe direction is unspecified in
+ * sources, Sugaya's is unconfirmed, so both stay plain-flag until CJ
+ * decides; Ota's kikyo and Ashina's maru-ni-mitsubikiryu are the
+ * sourced names from expansion-readiness/expansion-notes.
+ */
+export interface NextFactionCandidate {
+  castleId: string;
+  castleName: string;
+  house: string;
+  /** Sourced kamon name, or null = unconfirmed, never guessed. */
+  kamon: string | null;
+  color: string;
+  flagCut: FlagCut;
+  note: string;
+}
+
+export const NEXT_FACTION_CANDIDATES: readonly NextFactionCandidate[] = [
+  {
+    castleId: "karasawayama-jo",
+    castleName: "唐沢山城",
+    house: "佐野氏",
+    kamon: "三つ巴（向き未特定）",
+    color: "#B656BF",
+    flagCut: "pennant",
+    note: "薄紫。宇都宮（青緑）・結城（深紅紫）とは色と三角旗形で区別し、巴の向きが分かるまで紋は入れない",
+  },
+  {
+    castleId: "iwatsuki-jo",
+    castleName: "岩槻城",
+    house: "太田氏",
+    kamon: "桔梗",
+    color: "#733E34",
+    flagCut: "rect",
+    note: "茶。1567年以降は後北条直轄のため、太田勢力として出すかはCJ判断",
+  },
+  {
+    castleId: "aizu-wakamatsu-jo",
+    castleName: "黒川城",
+    house: "蘆名氏",
+    kamon: "丸に三引両",
+    color: "#2A438C",
+    flagCut: "swallowtail",
+    note: "紺。上杉（青）・国人（灰）とは明度差と燕尾形で区別。広域地形（A案）採用が前提",
+  },
+  {
+    castleId: "tsuchiura-jo",
+    castleName: "土浦城",
+    house: "菅谷氏",
+    kamon: null,
+    color: "#BF7C39",
+    flagCut: "rect",
+    note: "黄土。成田（橙）とは明度差で区別し旗形も変える。家紋未確認のため無地旗、広域地形（A案）採用が前提",
+  },
+];
+
+/** Alpha-blend a #RRGGBB colour over another (territory tint model). */
+export function blendHex(fg: string, bg: string, alpha: number): string {
+  const ch = (hex: string, i: number) => parseInt(hex.slice(i, i + 2), 16);
+  const mix = (i: number) =>
+    Math.round(ch(fg, i) * alpha + ch(bg, i) * (1 - alpha))
+      .toString(16)
+      .padStart(2, "0")
+      .toUpperCase();
+  return `#${mix(1)}${mix(3)}${mix(5)}`;
+}
+
+/** WCAG contrast ratio of white (kamon) on a #RRGGBB flag colour. */
+export function whiteContrast(hex: string): number {
+  const lin = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const [r, g, b] = lin as [number, number, number];
+  return 1.05 / (0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05);
+}
+
 /** CIE76 ΔE between two #RRGGBB colours (sRGB, D65). */
 export function deltaE76(a: string, b: string): number {
   const lab = (hex: string): [number, number, number] => {

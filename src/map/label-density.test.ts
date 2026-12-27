@@ -111,3 +111,46 @@ describe("19-castle label density at fit zoom", () => {
     expect(kasugayama).toEqual({ castleId: "castle_kasugayama", side: "below", dxLogical: 0 });
   });
 });
+
+// 21 castles = CJ's 19 + Kurokawa/Tsuchiura on the terrain-expansion
+// option-A grid (107x124, pad north 8 / east 11; terrain-expansion.ts).
+// Existing castles shift y+8 only; the two targets sit at their planned
+// expanded tiles. CJ's current wide display shows only home/focus names
+// (2026-12-27 19:15), so this is the all-names upper bound if that spec
+// is ever relaxed; it does not ask CJ to change the spec.
+const castles21: LabelCastle[] = [
+  ...castles19.map((c) => ({ ...c, tile: { x: c.tile.x, y: c.tile.y + 8 } })),
+  { id: "aizu-wakamatsu-jo", name: "黒川城", tile: { x: 84, y: 12 } },
+  { id: "tsuchiura-jo", name: "土浦城", tile: { x: 94, y: 74 } },
+];
+
+describe("21-castle label density on the expanded 107x124 grid", () => {
+  it("builds the 21-castle set with distinct tiles inside the grid", () => {
+    expect(castles21).toHaveLength(21);
+    expect(new Set(castles21.map((c) => `${String(c.tile.x)},${String(c.tile.y)}`)).size).toBe(21);
+    for (const c of castles21) {
+      expect(c.tile.x).toBeGreaterThanOrEqual(0);
+      expect(c.tile.x).toBeLessThan(107);
+      expect(c.tile.y).toBeGreaterThanOrEqual(0);
+      expect(c.tile.y).toBeLessThan(124);
+    }
+  });
+
+  it("current rule collides more at phone size; greedy needs the ±96 shift", () => {
+    const assessments = assessLabelDensity(castles21, 107, 124, tileMap.tileSize, viewports);
+    // Measured 2026-12-27: wider grid lowers fit zoom, so the Kanto
+    // chain gains a pair (Fukashi x Komoro) at 568x320 vs 19 castles.
+    expect(assessments.map((a) => a.currentOverlaps.length)).toEqual([6, 3, 1, 0]);
+    const phone = assessments[0];
+    const pairs = (phone?.currentOverlaps ?? []).map((o) => [o.aId, o.bId].sort().join("|"));
+    expect(pairs).toContain("iwatsuki-jo|yuki-jo");
+    expect(pairs).toContain("castle_fukashi|komoro-jo");
+    // Neither new castle collides under the current rule: both are
+    // isolated, so the risk stays in the existing Kanto/Shinano chains.
+    expect(pairs.some((p) => p.includes("aizu-wakamatsu-jo"))).toBe(false);
+    expect(pairs.some((p) => p.includes("tsuchiura-jo"))).toBe(false);
+    for (const a of assessments) expect(a.greedyOverlaps).toHaveLength(0);
+    const karasawayama = phone?.greedyPlacement.find((p) => p.castleId === "karasawayama-jo");
+    expect(karasawayama?.dxLogical).toBe(-96);
+  });
+});

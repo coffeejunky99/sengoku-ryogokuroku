@@ -70,8 +70,10 @@ export const LABEL_PADDING_X_PX = 5;
 export const LABEL_HEIGHT_PX = 26;
 export const LABEL_OFFSET_LOGICAL_PX = 34;
 export const LABEL_TARGET_SCREEN_FONT_PX = 13;
-/** Horizontal shifts (marker coordinates) the greedy prototype may use. */
-export const LABEL_SHIFT_OPTIONS_LOGICAL_PX: readonly number[] = [-64, -32, 0, 32, 64];
+/** Horizontal shifts (marker coordinates) the greedy prototype may use.
+ *  ±96 is needed only at 21 castles on the expanded 107x124 grid at
+ *  568x320 (Karasawayama); ±64 sufficed for 19 castles (2026-12-27). */
+export const LABEL_SHIFT_OPTIONS_LOGICAL_PX: readonly number[] = [-96, -64, -32, 0, 32, 64, 96];
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 

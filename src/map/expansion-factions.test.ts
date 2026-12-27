@@ -4,7 +4,10 @@ import {
   EXISTING_CLAN_COLORS,
   INDEPENDENT_FACTION_CANDIDATES,
   MAP_SURFACE_COLORS,
+  NEXT_FACTION_CANDIDATES,
+  blendHex,
   deltaE76,
+  whiteContrast,
   type FactionDisplayCandidate,
 } from "./expansion-factions";
 import { STAGE1_ERA_VERIFICATIONS } from "./expansion-readiness";
@@ -81,5 +84,60 @@ describe("independent-faction display candidates (Utsunomiya/Yuki/Oshi)", () => 
         expect(c.glyph.moonCut.cx).not.toBe(c.glyph.moonOuter.cx);
       }
     }
+  });
+});
+
+describe("next four faction colours + territory tint at 11 factions", () => {
+  const seven = [
+    ...EXISTING_CLAN_COLORS.map((c) => c.color),
+    ...INDEPENDENT_FACTION_CANDIDATES.map((c) => c.color),
+  ];
+  const eleven = [...seven, ...NEXT_FACTION_CANDIDATES.map((c) => c.color)];
+  const surfaces = [...MAP_SURFACE_COLORS.map((s) => s.color), "#4A8C28", "#6B7024"];
+
+  it("covers Sano/Ota/Ashina/Sugaya without inventing kamon", () => {
+    expect(NEXT_FACTION_CANDIDATES.map((c) => c.castleId).sort()).toEqual(
+      ["aizu-wakamatsu-jo", "iwatsuki-jo", "karasawayama-jo", "tsuchiura-jo"].sort(),
+    );
+    expect(NEXT_FACTION_CANDIDATES.find((c) => c.castleId === "tsuchiura-jo")?.kamon).toBeNull();
+  });
+
+  it("keeps flag colours separable (ΔE>=35) and white kamon readable", () => {
+    for (const c of NEXT_FACTION_CANDIDATES) {
+      for (const e of [...seven, ...surfaces])
+        expect(deltaE76(c.color, e), `${c.house} vs ${e}`).toBeGreaterThanOrEqual(35);
+      expect(whiteContrast(c.color), c.house).toBeGreaterThanOrEqual(3);
+    }
+    for (const a of NEXT_FACTION_CANDIDATES)
+      for (const b of NEXT_FACTION_CANDIDATES)
+        if (a.castleId < b.castleId)
+          expect(deltaE76(a.color, b.color), `${a.house} vs ${b.house}`).toBeGreaterThanOrEqual(35);
+  });
+
+  it("territory fill alone cannot carry 11 factions; the border can", () => {
+    // territoryStyleForLod wide: fillAlpha 0.24, borderAlpha 0.95.
+    // Measured 2026-12-27 over plain/forest/mountain: fill min ΔE
+    // 6.2-8.0 with 4-11 of 55 pairs under 10 (even Takeda vs Yuki is
+    // 6.2 on plain), border min ΔE >= 33. So at 11 factions the wide
+    // read must lean on border + flag, or fill alpha must rise:
+    // alpha 0.5 lifts the fill minimum to >= 15.5 on every surface.
+    const minPair = (alpha: number, bg: string) => {
+      let min = Infinity;
+      let under10 = 0;
+      for (let i = 0; i < eleven.length; i++)
+        for (let j = i + 1; j < eleven.length; j++) {
+          const d = deltaE76(blendHex(eleven[i] ?? "", bg, alpha), blendHex(eleven[j] ?? "", bg, alpha));
+          min = Math.min(min, d);
+          if (d < 10) under10++;
+        }
+      return { min, under10 };
+    };
+    for (const bg of ["#7ED321", "#4A8C28", "#6B7024"]) {
+      expect(minPair(0.24, bg).min, `fill ${bg}`).toBeLessThan(10);
+      expect(minPair(0.24, bg).under10, `fill pairs ${bg}`).toBeGreaterThanOrEqual(4);
+      expect(minPair(0.5, bg).min, `fill0.5 ${bg}`).toBeGreaterThanOrEqual(15);
+      expect(minPair(0.95, bg).min, `border ${bg}`).toBeGreaterThanOrEqual(30);
+    }
+    expect(blendHex("#000000", "#FFFFFF", 0.5)).toBe("#808080");
   });
 });
