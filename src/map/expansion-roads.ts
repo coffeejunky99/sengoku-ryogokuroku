@@ -164,7 +164,8 @@ function landPath(
   return tiles.reverse();
 }
 
-function describeLink(
+/** Shared with expansion-notes.ts: one corridor candidate between tiles. */
+export function describeLink(
   d: TileMapData,
   from: TilePoint,
   targetId: string,
