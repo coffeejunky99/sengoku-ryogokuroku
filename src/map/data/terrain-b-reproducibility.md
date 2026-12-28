@@ -14,13 +14,18 @@ python3 src/map/tools/generate_terrain_b.py \
 ```
 
 - 既定は検証モード：キャッシュから再生成し、`terrainRows`・`paddingCounts`・河川/湖適用数・
-  v3再現率・原タイルのSHA-256マニフェスト（`demTiles` / `water.bvmapRiverTiles` / `water.bvmapLakeTiles`）が
+  `riverTilesRaw`・v3再現率・原タイルのSHA-256マニフェスト（`demTiles` / `water.bvmapRiverTiles` / `water.bvmapLakeTiles`）が
   コミット済みJSONと完全一致すれば終了コード0、不一致は差分を列挙して終了コード1。
 - `--fetch` を付けると不足タイルを国土地理院から取得してキャッシュへ保存する。
+  マニフェスト照合は取得後に行うため、空キャッシュから取得した場合も取得済みタイルで判定される
+  （2026-12-28 CJ 22:15枠の指摘で順序を修正。以前は取得前に照合し、取得成功後も「不足」と誤報告した）。
   取得したタイルのSHAが記録マニフェストと違う場合は「上流が更新された」として不一致報告になる
   （黙って受け入れない）。その場合は地形の再生成・再検証を別途判断する。
-- `--write` は生成フィールド（`terrainRows` / `paddingCounts` / `water` の適用数）だけをJSONへ書き戻す。
-  出典・分類基準・マニフェスト等の他フィールドは保持する。
+- `--write` は生成フィールド（`terrainRows` / `paddingCounts` / `water` の適用数・`riverTilesRaw`）だけをJSONへ書き戻す。
+  出典・分類基準・マニフェスト等の他フィールドは保持する。マニフェスト不一致またはv3再現率不一致の場合は
+  書き込まず終了コード1で止まる（保持される記録と生成結果が食い違うJSONを作らないため。同CJ指摘で修正）。
+- 整合性チェックの回帰テスト：`python3 -m unittest discover -s src/map/tools -v`
+  （生成自体はスタブし、照合順序・終了コード・`riverTilesRaw`照合を固定する6件）。
 
 2026-12-28の実測：AKキャッシュ（2026-12-27/28取得分）から再生成し完全一致
 （paddingCounts S1346 / F959 / 平地1135 / M191 / R181 / L28、河川適用181・湖適用28・河川生184、

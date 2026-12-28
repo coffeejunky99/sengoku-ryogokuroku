@@ -32,15 +32,22 @@ Pipeline (thresholds are pinned here and in the data file):
 Usage:
   python3 generate_terrain_b.py --dem-cache DIR --bvmap-cache DIR
       Verify mode (default): regenerate from the cached source tiles
-      and compare terrainRows / paddingCounts / applied counts /
+      and compare terrainRows / paddingCounts / riverTilesApplied /
+      lakeTilesApplied / riverTilesRaw / v3 reproduction /
       source-tile SHA-256 manifests against the committed JSON.
       Exit 0 only on exact match. Missing cache files are fetched
-      from GSI only when --fetch is given; a hash mismatch against
-      the recorded manifest means the upstream tile changed, which
-      is reported, not silently accepted.
+      from GSI only when --fetch is given; the manifest check runs
+      after any fetching, so a freshly fetched cache is judged on
+      what was actually downloaded. A hash mismatch against the
+      recorded manifest means the upstream tile changed, which is
+      reported, not silently accepted.
   python3 generate_terrain_b.py --dem-cache DIR --bvmap-cache DIR --write
       Rewrite terrainRows/paddingCounts/water counts in the JSON
       (all other fields, incl. sources and manifests, are kept).
+      Refuses to write and exits 1 when the source-tile manifests or
+      the v3 reproduction do not match the committed JSON, because
+      the rewritten file would then disagree with its own recorded
+      manifests/classification.
 
 Cache layout: DIR/10_{x}_{y}.png for DEM, DIR/{z}_{x}_{y}.pbf for
 vector tiles. 404 DEM tiles are simply absent from the cache.
@@ -439,14 +446,10 @@ def main():
     with open(DATA_V3, encoding="utf-8") as fh:
         v3 = json.load(fh)
 
-    problems = []
-    check_manifest("dem", b["demTiles"], args.dem_cache,
-                   lambda e: f"10_{e['x']}_{e['y']}.png", problems)
-    check_manifest("bvmap-river", b["water"]["bvmapRiverTiles"], args.bvmap_cache,
-                   lambda e: f"{e['z']}_{e['x']}_{e['y']}.pbf", problems)
-    check_manifest("bvmap-lake", b["water"]["bvmapLakeTiles"], args.bvmap_cache,
-                   lambda e: f"{e['z']}_{e['x']}_{e['y']}.pbf", problems)
-
+    # Generate first: build_elevation/apply_water are what fetch missing
+    # tiles into the caches under --fetch, so the manifest check below
+    # must run after them or a fresh cache is reported "missing" even
+    # though the fetch just filled it (CJ 2026-12-28 22:15 finding).
     classify = make_classifier(build_elevation(args.dem_cache, args.fetch))
     per_code, overall = reproduction_on_v3(v3, classify)
     base_rows = generate_base_rows(v3, classify)
@@ -460,7 +463,27 @@ def main():
     print(f"paddingCounts={dict(sorted(padding.items()))} "
           f"riverApplied={river_applied} lakeApplied={lake_applied} riverRaw={river_raw}")
 
+    # Source-integrity problems: these block --write as well as verify,
+    # because --write keeps the recorded manifests/classification, so
+    # writing rows generated from different source tiles (or a changed
+    # classifier) would leave the JSON internally inconsistent.
+    problems = []
+    check_manifest("dem", b["demTiles"], args.dem_cache,
+                   lambda e: f"10_{e['x']}_{e['y']}.png", problems)
+    check_manifest("bvmap-river", b["water"]["bvmapRiverTiles"], args.bvmap_cache,
+                   lambda e: f"{e['z']}_{e['x']}_{e['y']}.pbf", problems)
+    check_manifest("bvmap-lake", b["water"]["bvmapLakeTiles"], args.bvmap_cache,
+                   lambda e: f"{e['z']}_{e['x']}_{e['y']}.pbf", problems)
+    recorded = b["classification"]["reproductionOnV3"]
+    if overall != recorded["overallMatch"] or per_code != recorded["perCode"]:
+        problems.append(f"reproduction {overall}/{per_code} != recorded {recorded}")
+
     if args.write:
+        if problems:
+            print("MISMATCH (not written):")
+            for problem in problems:
+                print(" -", problem)
+            return 1
         b["terrainRows"] = rows
         b["paddingCounts"] = dict(sorted(padding.items()))
         b["water"]["riverTilesApplied"] = river_applied
@@ -482,9 +505,8 @@ def main():
         problems.append(f"riverTilesApplied {river_applied} != {b['water']['riverTilesApplied']}")
     if lake_applied != b["water"]["lakeTilesApplied"]:
         problems.append(f"lakeTilesApplied {lake_applied} != {b['water']['lakeTilesApplied']}")
-    recorded = b["classification"]["reproductionOnV3"]
-    if overall != recorded["overallMatch"] or per_code != recorded["perCode"]:
-        problems.append(f"reproduction {overall}/{per_code} != recorded {recorded}")
+    if river_raw != b["water"]["riverTilesRaw"]:
+        problems.append(f"riverTilesRaw {river_raw} != {b['water']['riverTilesRaw']}")
 
     if problems:
         print("MISMATCH:")
