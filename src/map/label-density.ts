@@ -54,6 +54,15 @@ export interface LabelOverlap {
   overlapAreaPx: number;
 }
 
+export interface LabelDensityOptions {
+  /** Cap on the label counter-scale (renderer default 2.5). At phone
+   *  fit zoom on terrain B the uncapped scale is ~1.72 (13px target),
+   *  so a cap below that is how a smaller all-names font is expressed. */
+  labelScaleCap?: number;
+  /** Horizontal shift candidates (marker coordinates). */
+  shiftOptions?: readonly number[];
+}
+
 export interface LabelDensityAssessment {
   viewport: Viewport;
   fitZoom: number;
@@ -71,9 +80,12 @@ export const LABEL_HEIGHT_PX = 26;
 export const LABEL_OFFSET_LOGICAL_PX = 34;
 export const LABEL_TARGET_SCREEN_FONT_PX = 13;
 /** Horizontal shifts (marker coordinates) the greedy prototype may use.
- *  ±96 is needed only at 21 castles on the expanded 107x124 grid at
- *  568x320 (Karasawayama); ±64 sufficed for 19 castles (2026-12-27). */
-export const LABEL_SHIFT_OPTIONS_LOGICAL_PX: readonly number[] = [-96, -64, -32, 0, 32, 64, 96];
+ *  16px granularity matters: at 23 castles on terrain B / 568x320 a
+ *  32px-step grid leaves Yuki x Karasawayama colliding even at ±160,
+ *  while 16px steps clear every label with max shift 80 (2026-12-28). */
+export const LABEL_SHIFT_OPTIONS_LOGICAL_PX: readonly number[] = [
+  -96, -80, -64, -48, -32, -16, 0, 16, 32, 48, 64, 80, 96,
+];
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
@@ -88,12 +100,13 @@ function labelRect(
   zoom: number,
   side: "above" | "below",
   dxLogical: number,
+  labelScaleCap = 2.5,
 ): LabelRect {
   const markerScale = clamp(0.5 / zoom, 1, 2.2);
   const labelScale = clamp(
     LABEL_TARGET_SCREEN_FONT_PX / (LABEL_FONT_PX * markerScale * Math.max(zoom, 0.05)),
     1,
-    2.5,
+    labelScaleCap,
   );
   const width =
     (castle.name.length * LABEL_FONT_PX + LABEL_PADDING_X_PX * 2) * markerScale * labelScale * zoom;
@@ -159,7 +172,9 @@ export function greedyLabelPlacement(
   castles: readonly LabelCastle[],
   tileSize: number,
   zoom: number,
+  options: LabelDensityOptions = {},
 ): LabelRect[] {
+  const shifts = options.shiftOptions ?? LABEL_SHIFT_OPTIONS_LOGICAL_PX;
   const views = asCastleViews(castles, tileSize);
   const nearestDist = (c: LabelCastle) =>
     Math.min(
@@ -177,8 +192,8 @@ export function greedyLabelPlacement(
   for (const castle of order) {
     let best: { cost: number; rect: LabelRect } | undefined;
     for (const side of ["below", "above"] as const) {
-      for (const dx of LABEL_SHIFT_OPTIONS_LOGICAL_PX) {
-        const rect = labelRect(castle, tileSize, zoom, side, dx);
+      for (const dx of shifts) {
+        const rect = labelRect(castle, tileSize, zoom, side, dx, options.labelScaleCap);
         const overlap = labelOverlaps([...placed, rect]).reduce(
           (sum, o) => sum + o.overlapAreaPx,
           0,
@@ -207,8 +222,8 @@ export function greedyLabelPlacement(
       let bestRect = current;
       let bestCost = totalOverlap(placed);
       for (const side of ["below", "above"] as const) {
-        for (const dx of LABEL_SHIFT_OPTIONS_LOGICAL_PX) {
-          const rect = labelRect(castle, tileSize, zoom, side, dx);
+        for (const dx of shifts) {
+          const rect = labelRect(castle, tileSize, zoom, side, dx, options.labelScaleCap);
           const cost =
             totalOverlap([...others, rect]) +
             (side === "above" ? 0.01 : 0) +
@@ -235,14 +250,15 @@ export function assessLabelDensity(
   rows: number,
   tileSize: number,
   viewports: readonly Viewport[],
+  options: LabelDensityOptions = {},
 ): LabelDensityAssessment[] {
   const views = asCastleViews(castles, tileSize);
   return viewports.map((viewport) => {
     const zoom = fitZoom(viewport, columns, rows, tileSize);
     const current = castles.map((c) =>
-      labelRect(c, tileSize, zoom, castleLabelSide(views, c.id), 0),
+      labelRect(c, tileSize, zoom, castleLabelSide(views, c.id), 0, options.labelScaleCap),
     );
-    const greedy = greedyLabelPlacement(castles, tileSize, zoom);
+    const greedy = greedyLabelPlacement(castles, tileSize, zoom, options);
     return {
       viewport,
       fitZoom: zoom,

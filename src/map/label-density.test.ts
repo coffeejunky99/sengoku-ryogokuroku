@@ -136,7 +136,7 @@ describe("21-castle label density on the expanded 107x124 grid", () => {
     }
   });
 
-  it("current rule collides more at phone size; greedy needs the ±96 shift", () => {
+  it("current rule collides more at phone size; greedy needs only a -80 fine shift", () => {
     const assessments = assessLabelDensity(castles21, 107, 124, tileMap.tileSize, viewports);
     // Measured 2026-12-27: wider grid lowers fit zoom, so the Kanto
     // chain gains a pair (Fukashi x Komoro) at 568x320 vs 19 castles.
@@ -151,7 +151,7 @@ describe("21-castle label density on the expanded 107x124 grid", () => {
     expect(pairs.some((p) => p.includes("tsuchiura-jo"))).toBe(false);
     for (const a of assessments) expect(a.greedyOverlaps).toHaveLength(0);
     const karasawayama = phone?.greedyPlacement.find((p) => p.castleId === "karasawayama-jo");
-    expect(karasawayama?.dxLogical).toBe(-96);
+    expect(karasawayama?.dxLogical).toBe(-80);
   });
 });
 
@@ -180,26 +180,41 @@ describe("23-castle label density on terrain B 117x128", () => {
     }
   });
 
-  it("current rule collides 8/5/1/0; greedy+refinement leaves 1 pair at phone size", () => {
+  it("current rule collides 8/5/1/0; fine-shift greedy clears all sizes", () => {
     const assessments = assessLabelDensity(castles23, 117, 128, tileMap.tileSize, viewports);
     // Measured 2026-12-28: the wider B grid lowers fit zoom, so the
     // Kanto/Shinano chains gain pairs vs 21 castles, and the new
     // Kurokawa x Nihonmatsu pair appears at 568x320. Tsuchiura/Mito
-    // never collide. Even greedy side+shift (±128) with local-search
-    // refinement cannot clear every label at 568x320 (Yuki x
-    // Karasawayama remains), so all-names display at phone fit zoom
-    // needs a smaller label font or CJ's home/focus-only spec.
+    // never collide. MAP-100 concluded greedy+refinement leaves
+    // Yuki x Karasawayama at 568x320, but that used 32px shift steps:
+    // 16px steps clear every label (max shift 80) at the same 13px font,
+    // so all-names display needs neither a smaller font nor a
+    // home/focus-only restriction on geometry grounds alone.
     expect(assessments.map((a) => a.currentOverlaps.length)).toEqual([8, 5, 1, 0]);
     const phone = assessments[0];
     const pairs = (phone?.currentOverlaps ?? []).map((o) => [o.aId, o.bId].sort().join("|"));
     expect(pairs).toContain("aizu-wakamatsu-jo|nihonmatsu-jo");
     expect(pairs.some((p) => p.includes("tsuchiura-jo"))).toBe(false);
     expect(pairs.some((p) => p.includes("mito-jo"))).toBe(false);
-    expect(assessments.map((a) => a.greedyOverlaps.length)).toEqual([1, 0, 0, 0]);
-    const remaining = (phone?.greedyOverlaps ?? []).map((o) =>
-      [o.aId, o.bId].sort().join("|"),
+    expect(assessments.map((a) => a.greedyOverlaps.length)).toEqual([0, 0, 0, 0]);
+    const maxDx = Math.max(
+      ...(phone?.greedyPlacement.map((p) => Math.abs(p.dxLogical)) ?? []),
     );
-    expect(remaining).toEqual(["karasawayama-jo|yuki-jo"]);
+    expect(maxDx).toBeLessThanOrEqual(80);
+    // The 32px-step grid really is the blocker, not the font size:
+    // coarse steps leave the pair even at ±160, while capping the
+    // label scale at 1.6 (~12.1px effective) also clears it coarsely.
+    const coarse = Array.from({ length: 11 }, (_, i) => -160 + i * 32);
+    const coarseRun = assessLabelDensity(castles23, 117, 128, tileMap.tileSize, viewports, {
+      shiftOptions: coarse,
+    });
+    expect(coarseRun.map((a) => a.greedyOverlaps.length)).toEqual([1, 0, 0, 0]);
+    const smallerFont = assessLabelDensity(castles23, 117, 128, tileMap.tileSize, viewports, {
+      shiftOptions: coarse,
+      labelScaleCap: 1.6,
+    });
+    expect(smallerFont.map((a) => a.greedyOverlaps.length)).toEqual([0, 0, 0, 0]);
   });
 });
+
 
