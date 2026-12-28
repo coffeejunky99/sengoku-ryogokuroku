@@ -38,6 +38,17 @@ export type KamonGlyph =
       tailTips: readonly { x: number; y: number }[];
     }
   | {
+      kind: "bars";
+      /** Horizontal bars (二つ引両 = 2), unit coords, top to bottom. */
+      bars: readonly { x: number; y: number; width: number; height: number }[];
+      /**
+       * Optional ring radius for the 丸に… variant, or null for the plain
+       * form. Which form is canonical is a CJ decision (MAP-104), so the
+       * geometry carries both readings instead of picking one.
+       */
+      ringRadius: number | null;
+    }
+  | {
       kind: "moon-bars";
       /** Crescent = outer circle minus the offset cut circle. */
       moonOuter: GlyphCircle;
@@ -187,6 +198,54 @@ export const NEXT_FACTION_CANDIDATES: readonly NextFactionCandidate[] = [
     color: "#BF7C39",
     flagCut: "rect",
     note: "黄土。成田（橙）とは明度差で区別し旗形も変える。家紋未確認のため無地旗、広域地形（A案）採用が前提",
+  },
+];
+
+/**
+ * The last two houses of CJ's private 23-castle / 13-faction stage 8
+ * (2026-12-29, MAP-105): Nihonmatsu-Hatakeyama and Hitachi-Edo, whose
+ * kamon were source-confirmed in MAP-104 but which had no flag colour
+ * yet, so the 13-faction set could not be checked as a whole.
+ *
+ * Colours were picked by grid search (step 4, Lab lightness 15-68,
+ * white-kamon contrast >= 3) maximising the minimum CIE76 ΔE against
+ * the eleven colours above plus road/plain/sea/forest/mountain. At 13
+ * factions the hue space is nearly exhausted: the best pair keeps
+ * ΔE >= 41.7 to everything, but only by going very dark (deep green)
+ * and very vivid (magenta). A muted alternative pair (#C87CA0 /
+ * #FC28F0, saturation <= 0.85) drops the minimum to 36.3. Which
+ * trade-off to take is CJ's adoption decision; these are candidates,
+ * nothing in the runtime imports them and frozen v16 is untouched.
+ *
+ * Hitachi-Edo shares 左三つ巴 with Utsunomiya, so colour and flag cut
+ * must both differ (teal rect vs magenta pennant, ΔE 77+). Hatakeyama's
+ * 足利二つ引 carries the 丸に二つ引両 variant from MAP-104 as
+ * ringRadius, undecided.
+ */
+export const STAGE8_FACTION_CANDIDATES: readonly FactionDisplayCandidate[] = [
+  {
+    castleId: "nihonmatsu-jo",
+    castleName: "二本松城",
+    house: "二本松畠山氏",
+    kamon: "足利二つ引",
+    color: "#102C18",
+    flagCut: "swallowtail",
+    glyph: {
+      kind: "bars",
+      bars: [-0.34, 0.1].map((y) => ({ x: -0.68, y, width: 1.36, height: 0.24 })),
+      ringRadius: 0.92,
+    },
+    note: "深緑（ほぼ黒緑）。既存11勢力・地表面との最小ΔEは宇都宮（青緑）との41.7。白紋コントラスト15.1。丸に二つ引両の異伝はringRadiusとして保持し、円の有無はCJ判断",
+  },
+  {
+    castleId: "mito-jo",
+    castleName: "水戸城",
+    house: "常陸江戸氏",
+    kamon: "左三つ巴",
+    color: "#FC00E8",
+    flagCut: "pennant",
+    glyph: tomoeGlyph(-1),
+    note: "マゼンタ。最小ΔEは佐野（薄紫）との43.3、同じ左三つ巴の宇都宮（青緑・長方形）とは色も旗形（三角旗）も変えて区別。鮮やかすぎる場合は彩度を落とした代替案で最小ΔE36.3まで下がる",
   },
 ];
 

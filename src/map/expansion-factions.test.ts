@@ -5,6 +5,7 @@ import {
   INDEPENDENT_FACTION_CANDIDATES,
   MAP_SURFACE_COLORS,
   NEXT_FACTION_CANDIDATES,
+  STAGE8_FACTION_CANDIDATES,
   blendHex,
   deltaE76,
   whiteContrast,
@@ -71,7 +72,7 @@ describe("independent-faction display candidates (Utsunomiya/Yuki/Oshi)", () => 
         for (const h of c.glyph.heads)
           expect(Math.hypot(h.cx, h.cy) + h.r).toBeLessThanOrEqual(0.85);
         for (const t of c.glyph.tailTips) expect(Math.hypot(t.x, t.y)).toBeLessThanOrEqual(1.1);
-      } else {
+      } else if (c.glyph.kind === "moon-bars") {
         expect(c.glyph.bars).toHaveLength(3);
         const ys = c.glyph.bars.map((bar) => bar.y);
         expect(ys).toEqual([...ys].sort((x, y) => x - y));
@@ -139,5 +140,98 @@ describe("next four faction colours + territory tint at 11 factions", () => {
       expect(minPair(0.95, bg).min, `border ${bg}`).toBeGreaterThanOrEqual(30);
     }
     expect(blendHex("#000000", "#FFFFFF", 0.5)).toBe("#808080");
+  });
+});
+
+describe("stage-8 last two factions: 13-faction colour set (MAP-105)", () => {
+  const eleven = [
+    ...EXISTING_CLAN_COLORS.map((c) => c.color),
+    ...INDEPENDENT_FACTION_CANDIDATES.map((c) => c.color),
+    ...NEXT_FACTION_CANDIDATES.map((c) => c.color),
+  ];
+  const thirteen = [...eleven, ...STAGE8_FACTION_CANDIDATES.map((c) => c.color)];
+  const surfaces = [...MAP_SURFACE_COLORS.map((s) => s.color), "#4A8C28", "#6B7024"];
+
+  it("covers Nihonmatsu-Hatakeyama and Hitachi-Edo with MAP-104 kamon", () => {
+    expect(STAGE8_FACTION_CANDIDATES.map((c) => c.castleId).sort()).toEqual(
+      ["mito-jo", "nihonmatsu-jo"].sort(),
+    );
+    expect(STAGE8_FACTION_CANDIDATES.find((c) => c.castleId === "nihonmatsu-jo")?.kamon).toBe(
+      "足利二つ引",
+    );
+    expect(STAGE8_FACTION_CANDIDATES.find((c) => c.castleId === "mito-jo")?.kamon).toBe("左三つ巴");
+  });
+
+  it("keeps both new colours ΔE>=40 from all eleven factions and surfaces", () => {
+    for (const c of STAGE8_FACTION_CANDIDATES) {
+      for (const e of [...eleven, ...surfaces])
+        expect(deltaE76(c.color, e), `${c.house} vs ${e}`).toBeGreaterThanOrEqual(40);
+      expect(whiteContrast(c.color), c.house).toBeGreaterThanOrEqual(3);
+    }
+    const [a, b] = STAGE8_FACTION_CANDIDATES;
+    if (!a || !b) throw new Error("stage-8 candidates incomplete");
+    expect(deltaE76(a.color, b.color)).toBeGreaterThanOrEqual(40);
+    // Whole 13-faction flag set: the tightest pair is the pre-existing
+    // Uesugi/Hojo 34.4, so the two additions do not degrade the set.
+    let min = Infinity;
+    for (let i = 0; i < thirteen.length; i++)
+      for (let j = i + 1; j < thirteen.length; j++)
+        min = Math.min(min, deltaE76(thirteen[i] ?? "", thirteen[j] ?? ""));
+    expect(min).toBeGreaterThanOrEqual(34);
+    expect(min).toBeLessThan(35);
+  });
+
+  it("distinguishes Hitachi-Edo from Utsunomiya despite the same 左三つ巴", () => {
+    const edo = STAGE8_FACTION_CANDIDATES.find((c) => c.castleId === "mito-jo");
+    const utsunomiya = candidate("utsunomiya-jo");
+    if (edo?.glyph.kind !== "tomoe" || utsunomiya.glyph.kind !== "tomoe")
+      throw new Error("both houses must use tomoe glyphs");
+    // Same kamon, same swirl: colour and flag cut carry the distinction.
+    expect(edo.glyph.direction).toBe(utsunomiya.glyph.direction);
+    expect(edo.flagCut).not.toBe(utsunomiya.flagCut);
+    expect(deltaE76(edo.color, utsunomiya.color)).toBeGreaterThanOrEqual(70);
+  });
+
+  it("keeps the futatsuhiki bars inside the optional ring", () => {
+    const hatakeyama = STAGE8_FACTION_CANDIDATES.find((c) => c.castleId === "nihonmatsu-jo");
+    if (hatakeyama?.glyph.kind !== "bars")
+      throw new Error("Hatakeyama must use the bars glyph");
+    expect(hatakeyama.glyph.bars).toHaveLength(2);
+    const ring = hatakeyama.glyph.ringRadius;
+    if (ring === null) throw new Error("maru-ni variant radius must be carried");
+    for (const bar of hatakeyama.glyph.bars) {
+      // Bar corners stay inside the ring so both readings render cleanly.
+      for (const x of [bar.x, bar.x + bar.width])
+        for (const y of [bar.y, bar.y + bar.height])
+          expect(Math.hypot(x, y)).toBeLessThan(ring);
+    }
+  });
+
+  it("territory fill at 13 factions still needs border/flag or higher alpha", () => {
+    // Measured 2026-12-29: fill alpha 0.24 min ΔE 6.2-8.0 with 5-14 of
+    // 78 pairs under 10; alpha 0.5 lifts the minimum to >= 15.5 and the
+    // 0.95 border stays >= 33.2 on plain/forest/mountain. Same reading
+    // as the 11-faction check: wide-zoom territory must lean on border
+    // + flag, or CJ raises fill alpha.
+    const minPair = (alpha: number, bg: string) => {
+      let min = Infinity;
+      let under10 = 0;
+      for (let i = 0; i < thirteen.length; i++)
+        for (let j = i + 1; j < thirteen.length; j++) {
+          const d = deltaE76(
+            blendHex(thirteen[i] ?? "", bg, alpha),
+            blendHex(thirteen[j] ?? "", bg, alpha),
+          );
+          min = Math.min(min, d);
+          if (d < 10) under10++;
+        }
+      return { min, under10 };
+    };
+    for (const bg of ["#7ED321", "#4A8C28", "#6B7024"]) {
+      expect(minPair(0.24, bg).min, `fill ${bg}`).toBeLessThan(10);
+      expect(minPair(0.24, bg).under10, `fill pairs ${bg}`).toBeGreaterThanOrEqual(5);
+      expect(minPair(0.5, bg).min, `fill0.5 ${bg}`).toBeGreaterThanOrEqual(15);
+      expect(minPair(0.95, bg).min, `border ${bg}`).toBeGreaterThanOrEqual(30);
+    }
   });
 });
