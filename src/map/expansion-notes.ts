@@ -60,6 +60,46 @@ export const KAMON_UPDATES_20261227: readonly KamonUpdate[] = [
   },
 ];
 
+/**
+ * Kamon checks for the houses CJ added in the private 23-castle stage 8
+ * plus the two still-unconfirmed houses, 2026-12-28 (MAP-104).
+ * Nihonmatsu-Hatakeyama and Hitachi-Edo were source-confirmed; Oda
+ * (Sugaya's overlord, not itself a castle in the current set) is
+ * 六州浜 per Tsukuba City's goshuin reporting. Sugaya and Oi remain
+ * unconfirmed: descent claims (菅原氏 / 小笠原氏) suggest 梅鉢 / 三階菱
+ * but no source states either house used it, so neither is guessed.
+ */
+export const KAMON_UPDATES_20261228: readonly KamonUpdate[] = [
+  {
+    castleId: "nihonmatsu-jo",
+    house: "二本松畠山氏",
+    kamon: "足利二つ引",
+    note: "二本松氏・畠山氏とも足利二つ引。姓氏資料では一流に「丸に二つ引両・村濃」の異伝もあり、採用時は無地円なしの二つ引を正とするかCJ判断。データ上の丹羽氏は江戸期で使わない",
+    sourceUrl: "http://ja.wikipedia.org/wiki/二本松氏",
+  },
+  {
+    castleId: "mito-jo",
+    house: "常陸江戸氏",
+    kamon: "左三つ巴",
+    note: "宇都宮氏も左三つ巴のため紋だけでは区別できない。旗色・旗形での区別が必須。データ上の三つ葉葵は水戸徳川期で使わない",
+    sourceUrl: "https://ja.wikipedia.org/wiki/%E6%B1%9F%E6%88%B8%E6%B0%8F",
+  },
+  {
+    castleId: "tsuchiura-jo",
+    house: "菅谷氏",
+    kamon: null,
+    note: "再調査でも直接出典なし。菅原道真後裔を称するため梅鉢が推測されるが、菅谷氏の使用を示す出典がないため採用しない。主家・小田氏は六州浜（つくば市御城印報道）だが土浦城主の紋ではない",
+    sourceUrl: "https://www.asahi.com/articles/ASR2X7WNBR28UJHB010.html",
+  },
+  {
+    castleId: "komoro-jo",
+    house: "大井氏",
+    kamon: null,
+    note: "再調査でも直接出典なし。本家小笠原氏は三階菱だが、大井氏の使用を示す出典がないため採用しない。武田期は武田菱・仙石期は無の字で代替可",
+    sourceUrl: "http://ja.wikipedia.org/wiki/大井氏",
+  },
+];
+
 export interface NotesCastlePlan {
   castleId: string;
   name: string;

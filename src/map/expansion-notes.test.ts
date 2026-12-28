@@ -4,7 +4,11 @@ import type { CastleDataset } from "./castles";
 import castlesJson from "./data/castles-japan.json";
 import tileMapJson from "./data/tile-map.v3.json";
 import { planStage1Expansion, type MapProjection } from "./expansion";
-import { KAMON_UPDATES_20261227, notesCastlePlans } from "./expansion-notes";
+import {
+  KAMON_UPDATES_20261227,
+  KAMON_UPDATES_20261228,
+  notesCastlePlans,
+} from "./expansion-notes";
 import { stage1Readiness } from "./expansion-readiness";
 import type { TileMapData } from "./tile-map";
 
@@ -86,6 +90,21 @@ describe("ready-with-notes castle placement/road plans", () => {
     for (const k of KAMON_UPDATES_20261227) {
       expect(k.sourceUrl.startsWith("http")).toBe(true);
       expect(k.note.length).toBeGreaterThan(0);
+    }
+  });
+
+  it("records the 2026-12-28 kamon checks without guessing Sugaya/Oi", () => {
+    const byCastle = new Map(KAMON_UPDATES_20261228.map((k) => [k.castleId, k]));
+    expect(KAMON_UPDATES_20261228).toHaveLength(4);
+    expect(byCastle.get("nihonmatsu-jo")?.kamon).toBe("足利二つ引");
+    expect(byCastle.get("mito-jo")?.kamon).toBe("左三つ巴");
+    expect(byCastle.get("tsuchiura-jo")?.kamon).toBeNull();
+    expect(byCastle.get("komoro-jo")?.kamon).toBeNull();
+    for (const k of KAMON_UPDATES_20261228) {
+      expect(k.sourceUrl.startsWith("http")).toBe(true);
+      expect(k.note.length).toBeGreaterThan(0);
+      // Every referenced castle exists in the nationwide dataset.
+      expect(castles.some((c) => c.id === k.castleId)).toBe(true);
     }
   });
 
