@@ -190,6 +190,42 @@ export function greedyLabelPlacement(
     }
     if (best) placed.push(best.rect);
   }
+  // Local-search refinement: re-choose each label against all others
+  // (not only earlier placements) until no pass reduces total overlap.
+  // Needed at 23 castles on terrain B / 568x320, where the one-pass
+  // greedy leaves Karasawayama x Minowa colliding (2026-12-28).
+  const byId = new Map(castles.map((c) => [c.id, c]));
+  const totalOverlap = (rects: LabelRect[]) =>
+    labelOverlaps(rects).reduce((sum, o) => sum + o.overlapAreaPx, 0);
+  for (let pass = 0; pass < 8 && totalOverlap(placed) > 0; pass++) {
+    let improved = false;
+    for (let i = 0; i < placed.length; i++) {
+      const current = placed[i];
+      const castle = current ? byId.get(current.castleId) : undefined;
+      if (!current || !castle) continue;
+      const others = placed.filter((_, j) => j !== i);
+      let bestRect = current;
+      let bestCost = totalOverlap(placed);
+      for (const side of ["below", "above"] as const) {
+        for (const dx of LABEL_SHIFT_OPTIONS_LOGICAL_PX) {
+          const rect = labelRect(castle, tileSize, zoom, side, dx);
+          const cost =
+            totalOverlap([...others, rect]) +
+            (side === "above" ? 0.01 : 0) +
+            Math.abs(dx) * 0.001;
+          if (cost < bestCost - 0.02) {
+            bestCost = cost;
+            bestRect = rect;
+          }
+        }
+      }
+      if (bestRect !== current) {
+        placed[i] = bestRect;
+        improved = true;
+      }
+    }
+    if (!improved) break;
+  }
   return placed;
 }
 

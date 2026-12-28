@@ -154,3 +154,52 @@ describe("21-castle label density on the expanded 107x124 grid", () => {
     expect(karasawayama?.dxLogical).toBe(-96);
   });
 });
+
+// 23 castles = CJ's 19 shifted onto terrain B (117x128, pad north 12)
+// + Kurokawa/Tsuchiura/Nihonmatsu/Mito at their B target tiles
+// (tile-map-b.v1.json targetCastles). CJ integrated all 23 privately
+// 2026-12-28 13:15-16:15 (stage5-8); wide display still shows only
+// home/focus names, so this is the all-names upper bound on the B grid.
+const castles23: LabelCastle[] = [
+  ...castles19.map((c) => ({ ...c, tile: { x: c.tile.x, y: c.tile.y + 12 } })),
+  { id: "aizu-wakamatsu-jo", name: "黒川城", tile: { x: 84, y: 16 } },
+  { id: "tsuchiura-jo", name: "土浦城", tile: { x: 94, y: 78 } },
+  { id: "nihonmatsu-jo", name: "二本松城", tile: { x: 102, y: 12 } },
+  { id: "mito-jo", name: "水戸城", tile: { x: 104, y: 65 } },
+];
+
+describe("23-castle label density on terrain B 117x128", () => {
+  it("builds the 23-castle set with distinct tiles inside the B grid", () => {
+    expect(castles23).toHaveLength(23);
+    expect(new Set(castles23.map((c) => `${String(c.tile.x)},${String(c.tile.y)}`)).size).toBe(23);
+    for (const c of castles23) {
+      expect(c.tile.x).toBeGreaterThanOrEqual(0);
+      expect(c.tile.x).toBeLessThan(117);
+      expect(c.tile.y).toBeGreaterThanOrEqual(0);
+      expect(c.tile.y).toBeLessThan(128);
+    }
+  });
+
+  it("current rule collides 8/5/1/0; greedy+refinement leaves 1 pair at phone size", () => {
+    const assessments = assessLabelDensity(castles23, 117, 128, tileMap.tileSize, viewports);
+    // Measured 2026-12-28: the wider B grid lowers fit zoom, so the
+    // Kanto/Shinano chains gain pairs vs 21 castles, and the new
+    // Kurokawa x Nihonmatsu pair appears at 568x320. Tsuchiura/Mito
+    // never collide. Even greedy side+shift (±128) with local-search
+    // refinement cannot clear every label at 568x320 (Yuki x
+    // Karasawayama remains), so all-names display at phone fit zoom
+    // needs a smaller label font or CJ's home/focus-only spec.
+    expect(assessments.map((a) => a.currentOverlaps.length)).toEqual([8, 5, 1, 0]);
+    const phone = assessments[0];
+    const pairs = (phone?.currentOverlaps ?? []).map((o) => [o.aId, o.bId].sort().join("|"));
+    expect(pairs).toContain("aizu-wakamatsu-jo|nihonmatsu-jo");
+    expect(pairs.some((p) => p.includes("tsuchiura-jo"))).toBe(false);
+    expect(pairs.some((p) => p.includes("mito-jo"))).toBe(false);
+    expect(assessments.map((a) => a.greedyOverlaps.length)).toEqual([1, 0, 0, 0]);
+    const remaining = (phone?.greedyOverlaps ?? []).map((o) =>
+      [o.aId, o.bId].sort().join("|"),
+    );
+    expect(remaining).toEqual(["karasawayama-jo|yuki-jo"]);
+  });
+});
+
