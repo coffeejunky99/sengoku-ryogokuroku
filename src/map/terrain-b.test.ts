@@ -73,6 +73,36 @@ describe("wide-area terrain B (CJ 2026-12-27 21:15 selection)", () => {
     expect([Math.min(...ys), Math.max(...ys)]).toEqual([395, 405]);
   });
 
+  it("records complete, unique source-tile manifests for regeneration", () => {
+    // generate_terrain_b.py verifies cached source tiles against these
+    // manifests; gaps or duplicates would make regeneration unverifiable.
+    const demKeys = b.demTiles.map((t) => `${String(t.x)},${String(t.y)}`);
+    expect(new Set(demKeys).size).toBe(110);
+    for (const t of b.demTiles) {
+      if (t.status === 200) {
+        expect(t.bytes, `${String(t.x)},${String(t.y)}`).toBeGreaterThan(0);
+        expect(t.sha256).toMatch(/^[0-9a-f]{64}$/);
+      } else {
+        expect(t.status).toBe(404);
+        expect(t.bytes).toBe(0);
+        expect(t.sha256).toBeNull();
+      }
+    }
+    const lakeKeys = b.water.bvmapLakeTiles.map(
+      (t) => `${String(t.z)},${String(t.x)},${String(t.y)}`,
+    );
+    expect(new Set(lakeKeys).size).toBe(110);
+    expect(b.water.bvmapLakeTiles.every((t) => t.z === 10)).toBe(true);
+    const riverKeys = b.water.bvmapRiverTiles.map(
+      (t) => `${String(t.z)},${String(t.x)},${String(t.y)}`,
+    );
+    expect(new Set(riverKeys).size).toBe(6);
+    expect(b.water.bvmapRiverTiles.every((t) => t.z === 7)).toBe(true);
+    for (const t of [...b.water.bvmapRiverTiles, ...b.water.bvmapLakeTiles]) {
+      if (t.status === 200) expect(t.sha256).toMatch(/^[0-9a-f]{64}$/);
+    }
+  });
+
   it("shifts existing castles by exactly (0, +12)", () => {
     for (const c of current.castles) {
       const t = shiftToB(b, { x: c.tile?.x ?? 0, y: c.tile?.y ?? 0 });
