@@ -136,7 +136,7 @@ describe("21-castle label density on the expanded 107x124 grid", () => {
     }
   });
 
-  it("current rule collides more at phone size; greedy needs only a -80 fine shift", () => {
+  it("current rule collides more at phone size; greedy clears with fine shifts", () => {
     const assessments = assessLabelDensity(castles21, 107, 124, tileMap.tileSize, viewports);
     // Measured 2026-12-27: wider grid lowers fit zoom, so the Kanto
     // chain gains a pair (Fukashi x Komoro) at 568x320 vs 19 castles.
@@ -151,7 +151,9 @@ describe("21-castle label density on the expanded 107x124 grid", () => {
     expect(pairs.some((p) => p.includes("tsuchiura-jo"))).toBe(false);
     for (const a of assessments) expect(a.greedyOverlaps).toHaveLength(0);
     const karasawayama = phone?.greedyPlacement.find((p) => p.castleId === "karasawayama-jo");
-    expect(karasawayama?.dxLogical).toBe(-80);
+    // -80 before the flag penalty (2026-12-28 MAP-102); avoiding
+    // neighbours' flags also halves this shift.
+    expect(karasawayama?.dxLogical).toBe(-48);
   });
 });
 
@@ -200,13 +202,17 @@ describe("23-castle label density on terrain B 117x128", () => {
     const maxDx = Math.max(
       ...(phone?.greedyPlacement.map((p) => Math.abs(p.dxLogical)) ?? []),
     );
-    expect(maxDx).toBeLessThanOrEqual(80);
+    // 80 label-only; 96 once flag avoidance is in the cost (MAP-102).
+    expect(maxDx).toBeLessThanOrEqual(96);
     // The 32px-step grid really is the blocker, not the font size:
     // coarse steps leave the pair even at ±160, while capping the
     // label scale at 1.6 (~12.1px effective) also clears it coarsely.
     const coarse = Array.from({ length: 11 }, (_, i) => -160 + i * 32);
+    // Label-only cost: with the flag penalty (MAP-102) even coarse
+    // steps clear, which would hide the granularity regression.
     const coarseRun = assessLabelDensity(castles23, 117, 128, tileMap.tileSize, viewports, {
       shiftOptions: coarse,
+      flagPenaltyWeight: 0,
     });
     expect(coarseRun.map((a) => a.greedyOverlaps.length)).toEqual([1, 0, 0, 0]);
     const smallerFont = assessLabelDensity(castles23, 117, 128, tileMap.tileSize, viewports, {
@@ -214,6 +220,41 @@ describe("23-castle label density on terrain B 117x128", () => {
       labelScaleCap: 1.6,
     });
     expect(smallerFont.map((a) => a.greedyOverlaps.length)).toEqual([0, 0, 0, 0]);
+  });
+
+  it("flag penalty stops labels covering neighbours' flags; no viewport overflow", () => {
+    // Measured 2026-12-28 (MAP-102): label-only cost fully covers
+    // three neighbours' flags at 568x320 (52px2 = the whole flag)
+    // and leaves 8/6/2/1 label-flag overlaps across sizes. Weight
+    // 0.1 in the greedy cost cuts that to 3/0/0/0 (phone remainder
+    // partial: Komoro over Katsurao 25.1, Karasawayama over Minowa
+    // 7.4, Kawagoe over Hachigata 0.7) with labels still clear.
+    const labelOnly = assessLabelDensity(castles23, 117, 128, tileMap.tileSize, viewports, {
+      flagPenaltyWeight: 0,
+    });
+    expect(labelOnly.map((a) => a.greedyFlagOverlaps.length)).toEqual([8, 6, 2, 1]);
+    const withFlags = assessLabelDensity(castles23, 117, 128, tileMap.tileSize, viewports);
+    expect(withFlags.map((a) => a.greedyFlagOverlaps.length)).toEqual([3, 0, 0, 0]);
+    expect(withFlags.map((a) => a.greedyOverlaps.length)).toEqual([0, 0, 0, 0]);
+    for (const a of withFlags) expect(a.greedyViewportOverflow).toHaveLength(0);
+    // Thinnest margin is the phone: 0.59px between the closest pair,
+    // so real Phaser metrics still need a real-screen check.
+    expect(withFlags[0]?.greedyMinGapPx).toBeGreaterThan(0.5);
+    expect(withFlags[0]?.greedyMinGapPx).toBeLessThan(0.7);
+  });
+
+  it("clears labels even if real text runs 10% wider than approximated", () => {
+    // Bold capital labels / real metrics vs the 1em-per-character
+    // approximation: +10% width still clears every size; +15% leaves
+    // phone collisions, so the margin is between the two.
+    const wider = assessLabelDensity(castles23, 117, 128, tileMap.tileSize, viewports, {
+      textWidthFactor: 1.1,
+    });
+    expect(wider.map((a) => a.greedyOverlaps.length)).toEqual([0, 0, 0, 0]);
+    const muchWider = assessLabelDensity(castles23, 117, 128, tileMap.tileSize, viewports, {
+      textWidthFactor: 1.15,
+    });
+    expect(muchWider[0]?.greedyOverlaps.length).toBeGreaterThan(0);
   });
 });
 

@@ -61,6 +61,30 @@ export interface LabelDensityOptions {
   labelScaleCap?: number;
   /** Horizontal shift candidates (marker coordinates). */
   shiftOptions?: readonly number[];
+  /** Multiplier on the approximated text width (1 = one em per
+   *  character). Bold capital labels and real Phaser metrics can run
+   *  wider than the approximation, so >1 probes that sensitivity. */
+  textWidthFactor?: number;
+  /** Weight of label-vs-neighbour-flag overlap area in the greedy
+   *  cost (default 1, same units as label-label overlap). Without it
+   *  the 23-castle phone placement fully covers three neighbours'
+   *  flags (2026-12-28); 0 restores the label-only cost. */
+  flagPenaltyWeight?: number;
+}
+
+export interface LabelViewportOverflow {
+  castleId: string;
+  /** Pixels the greedy label extends past each viewport edge (>0). */
+  leftPx: number;
+  topPx: number;
+  rightPx: number;
+  bottomPx: number;
+}
+
+export interface LabelFlagOverlap {
+  labelId: string;
+  flagId: string;
+  overlapAreaPx: number;
 }
 
 export interface LabelDensityAssessment {
@@ -71,6 +95,16 @@ export interface LabelDensityAssessment {
   /** Overlaps under the greedy prototype placement. */
   greedyOverlaps: LabelOverlap[];
   greedyPlacement: readonly { castleId: string; side: "above" | "below"; dxLogical: number }[];
+  /** Smallest separation between any two greedy labels (screen px);
+   *  the margin real text metrics may eat before labels touch. */
+  greedyMinGapPx: number;
+  /** Greedy labels extending past the viewport with the map origin at
+   *  the viewport origin. The fit dimension is exact, so overflow
+   *  there clips regardless of centring; the slack dimension may be
+   *  absorbed by centring the map. */
+  greedyViewportOverflow: LabelViewportOverflow[];
+  /** Greedy labels covering another castle's flag (kamon) rectangle. */
+  greedyFlagOverlaps: LabelFlagOverlap[];
 }
 
 // Mirrors TileMapRenderer label geometry; keep in sync if it changes.
@@ -101,6 +135,7 @@ function labelRect(
   side: "above" | "below",
   dxLogical: number,
   labelScaleCap = 2.5,
+  textWidthFactor = 1,
 ): LabelRect {
   const markerScale = clamp(0.5 / zoom, 1, 2.2);
   const labelScale = clamp(
@@ -109,7 +144,10 @@ function labelRect(
     labelScaleCap,
   );
   const width =
-    (castle.name.length * LABEL_FONT_PX + LABEL_PADDING_X_PX * 2) * markerScale * labelScale * zoom;
+    (castle.name.length * LABEL_FONT_PX * textWidthFactor + LABEL_PADDING_X_PX * 2) *
+    markerScale *
+    labelScale *
+    zoom;
   const height = LABEL_HEIGHT_PX * markerScale * labelScale * zoom;
   const centreX = (castle.tile.x * tileSize + tileSize / 2) * zoom + dxLogical * markerScale * zoom;
   const anchorY =
@@ -126,6 +164,33 @@ function labelRect(
     right: centreX + width / 2,
     bottom: top + height,
   };
+}
+
+/** Flag rectangle in marker coordinates (TileMapRenderer.paintFlag:
+ *  pole at x=14, flag fill x 15..41, y -30..-13). */
+export const FLAG_RECT_LOGICAL = { left: 15, top: -30, right: 41, bottom: -13 } as const;
+
+function flagRect(castle: LabelCastle, tileSize: number, zoom: number) {
+  const markerScale = clamp(0.5 / zoom, 1, 2.2);
+  const cx = (castle.tile.x * tileSize + tileSize / 2) * zoom;
+  const cy = (castle.tile.y * tileSize + tileSize / 2) * zoom;
+  const k = markerScale * zoom;
+  return {
+    castleId: castle.id,
+    left: cx + FLAG_RECT_LOGICAL.left * k,
+    top: cy + FLAG_RECT_LOGICAL.top * k,
+    right: cx + FLAG_RECT_LOGICAL.right * k,
+    bottom: cy + FLAG_RECT_LOGICAL.bottom * k,
+  };
+}
+
+function rectGapPx(
+  a: { left: number; top: number; right: number; bottom: number },
+  b: { left: number; top: number; right: number; bottom: number },
+): number {
+  const dx = Math.max(b.left - a.right, a.left - b.right, 0);
+  const dy = Math.max(b.top - a.bottom, a.top - b.bottom, 0);
+  return Math.hypot(dx, dy);
 }
 
 export function labelOverlaps(rects: readonly LabelRect[]): LabelOverlap[] {
@@ -188,18 +253,30 @@ export function greedyLabelPlacement(
   const order = [...castles].sort(
     (a, b) => nearestDist(a) - nearestDist(b) || a.id.localeCompare(b.id),
   );
+  const flagWeight = options.flagPenaltyWeight ?? 0.1;
+  const flags = castles.map((c) => flagRect(c, tileSize, zoom));
+  const flagCost = (rect: LabelRect) =>
+    flagWeight *
+    flags
+      .filter((f) => f.castleId !== rect.castleId)
+      .reduce((sum, f) => {
+        const w = Math.min(rect.right, f.right) - Math.max(rect.left, f.left);
+        const h = Math.min(rect.bottom, f.bottom) - Math.max(rect.top, f.top);
+        return sum + (w > 0 && h > 0 ? w * h : 0);
+      }, 0);
   const placed: LabelRect[] = [];
   for (const castle of order) {
     let best: { cost: number; rect: LabelRect } | undefined;
     for (const side of ["below", "above"] as const) {
       for (const dx of shifts) {
-        const rect = labelRect(castle, tileSize, zoom, side, dx, options.labelScaleCap);
+        const rect = labelRect(castle, tileSize, zoom, side, dx, options.labelScaleCap, options.textWidthFactor);
         const overlap = labelOverlaps([...placed, rect]).reduce(
           (sum, o) => sum + o.overlapAreaPx,
           0,
         );
         // Small penalties keep the default look unless it collides.
-        const cost = overlap + (side === "above" ? 0.01 : 0) + Math.abs(dx) * 0.001;
+        const cost =
+          overlap + flagCost(rect) + (side === "above" ? 0.01 : 0) + Math.abs(dx) * 0.001;
         if (!best || cost < best.cost) best = { cost, rect };
       }
     }
@@ -211,7 +288,8 @@ export function greedyLabelPlacement(
   // greedy leaves Karasawayama x Minowa colliding (2026-12-28).
   const byId = new Map(castles.map((c) => [c.id, c]));
   const totalOverlap = (rects: LabelRect[]) =>
-    labelOverlaps(rects).reduce((sum, o) => sum + o.overlapAreaPx, 0);
+    labelOverlaps(rects).reduce((sum, o) => sum + o.overlapAreaPx, 0) +
+    rects.reduce((sum, r) => sum + flagCost(r), 0);
   for (let pass = 0; pass < 8 && totalOverlap(placed) > 0; pass++) {
     let improved = false;
     for (let i = 0; i < placed.length; i++) {
@@ -223,7 +301,7 @@ export function greedyLabelPlacement(
       let bestCost = totalOverlap(placed);
       for (const side of ["below", "above"] as const) {
         for (const dx of shifts) {
-          const rect = labelRect(castle, tileSize, zoom, side, dx, options.labelScaleCap);
+          const rect = labelRect(castle, tileSize, zoom, side, dx, options.labelScaleCap, options.textWidthFactor);
           const cost =
             totalOverlap([...others, rect]) +
             (side === "above" ? 0.01 : 0) +
@@ -256,9 +334,40 @@ export function assessLabelDensity(
   return viewports.map((viewport) => {
     const zoom = fitZoom(viewport, columns, rows, tileSize);
     const current = castles.map((c) =>
-      labelRect(c, tileSize, zoom, castleLabelSide(views, c.id), 0, options.labelScaleCap),
+      labelRect(c, tileSize, zoom, castleLabelSide(views, c.id), 0, options.labelScaleCap, options.textWidthFactor),
     );
     const greedy = greedyLabelPlacement(castles, tileSize, zoom, options);
+    let minGap = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < greedy.length; i++) {
+      for (let j = i + 1; j < greedy.length; j++) {
+        const a = greedy[i];
+        const b = greedy[j];
+        if (a && b) minGap = Math.min(minGap, rectGapPx(a, b));
+      }
+    }
+    const overflow: LabelViewportOverflow[] = [];
+    for (const r of greedy) {
+      const o = {
+        castleId: r.castleId,
+        leftPx: Math.max(0, -r.left),
+        topPx: Math.max(0, -r.top),
+        rightPx: Math.max(0, r.right - viewport.width),
+        bottomPx: Math.max(0, r.bottom - viewport.height),
+      };
+      if (o.leftPx > 0 || o.topPx > 0 || o.rightPx > 0 || o.bottomPx > 0) overflow.push(o);
+    }
+    const flagOverlaps: LabelFlagOverlap[] = [];
+    for (const r of greedy) {
+      for (const c of castles) {
+        if (c.id === r.castleId) continue;
+        const f = flagRect(c, tileSize, zoom);
+        const w = Math.min(r.right, f.right) - Math.max(r.left, f.left);
+        const h = Math.min(r.bottom, f.bottom) - Math.max(r.top, f.top);
+        if (w > 0 && h > 0) {
+          flagOverlaps.push({ labelId: r.castleId, flagId: c.id, overlapAreaPx: w * h });
+        }
+      }
+    }
     return {
       viewport,
       fitZoom: zoom,
@@ -269,6 +378,9 @@ export function assessLabelDensity(
         side: r.side,
         dxLogical: r.dxLogical,
       })),
+      greedyMinGapPx: minGap,
+      greedyViewportOverflow: overflow,
+      greedyFlagOverlaps: flagOverlaps.sort((x, y) => y.overlapAreaPx - x.overlapAreaPx),
     };
   });
 }
