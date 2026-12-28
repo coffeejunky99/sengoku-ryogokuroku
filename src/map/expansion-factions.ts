@@ -249,6 +249,86 @@ export const STAGE8_FACTION_CANDIDATES: readonly FactionDisplayCandidate[] = [
   },
 ];
 
+/**
+ * CJ's actual provisional 13-faction palette in the private 23-castle
+ * build (CJ independent check, 2026-12-29 01:18, MAP-106). It differs
+ * from the AK candidates above for Sano/Ota/Sugaya/Ashina, so the
+ * MAP-105 Nihonmatsu deep green #102C18 -- ΔE >= 41.7 against the AK
+ * eleven -- drops to ΔE 26.7 against CJ's Ashina #486B51 and 29.1
+ * against CJ's Sano #374151. The Mito magenta #FC00E8 still holds
+ * (minimum ΔE 43.8 vs Hojo). Ground colours below remain AK research
+ * values, not measured from CJ's build, so surface ΔE is indicative.
+ * Historical kamon evidence (MAP-104) is separate from this colour
+ * evaluation; no formal colour, save data or runtime is changed.
+ */
+export const CJ_STAGE8_PROVISIONAL_PALETTE: readonly { house: string; color: string }[] = [
+  { house: "武田", color: "#B3261E" },
+  { house: "上杉", color: "#2563EB" },
+  { house: "北条", color: "#7C3AED" },
+  { house: "国人", color: "#64748B" },
+  { house: "宇都宮", color: "#00897B" },
+  { house: "結城", color: "#AD1457" },
+  { house: "成田", color: "#EF6C00" },
+  { house: "佐野", color: "#374151" },
+  { house: "太田", color: "#A16207" },
+  { house: "菅谷", color: "#8D4D8C" },
+  { house: "水戸江戸（旧）", color: "#586B36" },
+  { house: "二本松畠山（旧）", color: "#795B43" },
+  { house: "蘆名", color: "#486B51" },
+];
+
+/**
+ * Nihonmatsu alternatives re-searched against CJ's eleven (palette
+ * above minus the old Mito/Nihonmatsu colours) plus the Mito magenta
+ * candidate and road/plain/sea/forest/mountain, grid step 4:
+ *   - #C8807C light rose maximises the minimum ΔE (41.6, vs Kokujin)
+ *     at Lab L 60.9, but white-kamon contrast is only 3.07, marginal
+ *     for the white futatsuhiki bars at small flag sizes.
+ *   - #A4645C dusty rose (recommended balance) keeps minimum ΔE 38.6
+ *     (vs Ota; Kokujin 39.2, Yuki 39.6, Takeda 40.2) with contrast
+ *     4.61 and L 49.2; nearest surface is mountain at ΔE 45.0.
+ *   - #4C1804 near-black brown reaches ΔE 42.7 with contrast 14.6
+ *     but repeats the MAP-105 darkness problem (L 16.5).
+ * All three separate far better from geographic neighbours Ashina
+ * (ΔE 26.7 for the deep green) and Utsunomiya than the MAP-105
+ * colour does under CJ's palette. Territory tint stays the binding
+ * constraint: at fill alpha 0.24 the dusty rose's nearest blended
+ * neighbour is ΔE 5.7-9.2, rising to 14.1-19.3 at alpha 0.5 and
+ * 35.9+ for the 0.95 border, so wide zoom still needs border + flag.
+ * The whole CJ set's tightest flag pair is pre-existing Kokujin/Sano
+ * ΔE 21.4 (then Utsunomiya/Ashina 22.1); no Nihonmatsu choice fixes
+ * that, so those pairs must lean on kamon/flag cut, not colour alone.
+ * Flag cut: keep swallowtail. The horizontal bars + optional ring
+ * need width, so a pennant taper would crowd the glyph; swallowtail
+ * also balances the AK cut distribution (3 rect / 3 swallowtail /
+ * 3 pennant among the nine expansion houses). If CJ gives Ashina a
+ * swallowtail too, Nihonmatsu/Ashina then differ by colour and glyph
+ * (futatsuhiki vs maru-ni-mitsubikiryu), not by cut -- and whether
+ * the swallowtail notch clips the ring at render size is unverified
+ * until CJ's renderer draws it.
+ */
+export const NIHONMATSU_CJ_PALETTE_ALTERNATIVES: readonly {
+  color: string;
+  flagCut: FlagCut;
+  note: string;
+}[] = [
+  {
+    color: "#A4645C",
+    flagCut: "swallowtail",
+    note: "推奨バランス。くすみ薔薇、最小ΔE38.6（太田）、白紋コントラスト4.61、L49.2。地表面最近は山45.0",
+  },
+  {
+    color: "#C8807C",
+    flagCut: "swallowtail",
+    note: "最小ΔE最大41.6（国人）だが白紋コントラスト3.07で小サイズの白い二つ引が弱い",
+  },
+  {
+    color: "#4C1804",
+    flagCut: "swallowtail",
+    note: "最小ΔE42.7・コントラスト14.6だがL16.5のほぼ黒茶で、深緑案の暗さ問題が残る",
+  },
+];
+
 /** Alpha-blend a #RRGGBB colour over another (territory tint model). */
 export function blendHex(fg: string, bg: string, alpha: number): string {
   const ch = (hex: string, i: number) => parseInt(hex.slice(i, i + 2), 16);
@@ -294,3 +374,81 @@ export function deltaE76(a: string, b: string): number {
   const [l2, a2, b2] = lab(b);
   return Math.hypot(l1 - l2, a1 - a2, b1 - b2);
 }
+
+/**
+ * Colour-vision-deficiency check (MAP-107) of the MAP-106 Nihonmatsu
+ * alternatives under CJ's actual palette, using the Machado et al.
+ * (2009) severity-1.0 simulation matrices applied in sRGB space -- an
+ * approximation for ranking, not a clinical model. Findings:
+ *   - The MAP-106 recommended dusty rose #A4645C collapses against
+ *     geographic neighbour Ashina #486B51 under protanopia
+ *     (ΔE ~4) and is weak under deuteranopia (~11), even though it
+ *     separates by ΔE 38.6+ in normal vision. Adjacent houses must
+ *     not rely on that pair's colour alone.
+ *   - Light rose #C8807C and near-black brown #4C1804 keep every
+ *     CVD minimum above ΔE 10 against CJ's eleven + Mito magenta,
+ *     at the cost of white-kamon contrast (3.07) or darkness
+ *     (L 16.5) respectively.
+ *   - A grid search (step 4, white contrast >= 4.5, L 30-65)
+ *     maximising the worst of normal/protan/deutan/tritan minima
+ *     lands on dark purple #7C0094 (worst-vision minimum ΔE 26.0,
+ *     contrast 9.19), but its normal-vision minimum drops to 33.9
+ *     (Hojo) and it adds a fourth purple/magenta-family flag.
+ *   - No colour with normal-vision minimum >= 38 keeps all CVD
+ *     minima above ~10 (best is green #2C842C at 9.8), and CJ's
+ *     existing palette already collapses under CVD (deuteranopia:
+ *     Yuki/Sano ΔE ~1.5, Uesugi/Hojo ~1.8, Mito magenta/Uesugi ~3;
+ *     protanopia: Narita/Ota ~10; tritanopia: Takeda/Yuki ~8.8).
+ * So colour can never be the only clan identifier (AGENTS.md UI
+ * rule): kamon glyph, flag cut and castle labels must carry CVD
+ * identification, and the Nihonmatsu choice should at minimum avoid
+ * a CVD collapse against its Ashina neighbour. Adoption remains
+ * CJ's decision; planning data only, runtime not wired.
+ */
+export type ColorVision = "protanopia" | "deuteranopia" | "tritanopia";
+
+const CVD_MATRICES: Record<ColorVision, readonly (readonly number[])[]> = {
+  protanopia: [
+    [0.152286, 1.052583, -0.204868],
+    [0.114503, 0.786281, 0.099216],
+    [-0.003882, -0.048116, 1.051998],
+  ],
+  deuteranopia: [
+    [0.367322, 0.860646, -0.227968],
+    [0.280085, 0.672501, 0.047413],
+    [-0.01182, 0.04294, 0.968881],
+  ],
+  tritanopia: [
+    [1.255528, -0.076749, -0.178779],
+    [-0.078411, 0.930809, 0.147602],
+    [0.004733, 0.691367, 0.3039],
+  ],
+};
+
+/** Simulate a #RRGGBB colour under a colour-vision deficiency. */
+export function simulateColorVision(hex: string, vision: ColorVision): string {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const m = CVD_MATRICES[vision];
+  const out = m.map((row) =>
+    Math.min(1, Math.max(0, row.reduce((sum, v, j) => sum + v * (c[j] ?? 0), 0))),
+  );
+  return `#${out
+    .map((v) =>
+      Math.round(v * 255)
+        .toString(16)
+        .padStart(2, "0")
+        .toUpperCase(),
+    )
+    .join("")}`;
+}
+
+/** CVD-robust Nihonmatsu candidate from the MAP-107 grid search. */
+export const NIHONMATSU_CVD_ROBUST_CANDIDATE: {
+  color: string;
+  flagCut: FlagCut;
+  note: string;
+} = {
+  color: "#7C0094",
+  flagCut: "swallowtail",
+  note: "濃紫。通常/P/D/T型の最悪最小ΔE26.0・白紋コントラスト9.19と色覚多様性に最も強いが、通常視の最小は北条33.9まで下がり、紫・マゼンタ系が4勢力目になる",
+};

@@ -1,14 +1,19 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  CJ_STAGE8_PROVISIONAL_PALETTE,
   EXISTING_CLAN_COLORS,
   INDEPENDENT_FACTION_CANDIDATES,
   MAP_SURFACE_COLORS,
   NEXT_FACTION_CANDIDATES,
+  NIHONMATSU_CJ_PALETTE_ALTERNATIVES,
+  NIHONMATSU_CVD_ROBUST_CANDIDATE,
   STAGE8_FACTION_CANDIDATES,
   blendHex,
   deltaE76,
+  simulateColorVision,
   whiteContrast,
+  type ColorVision,
   type FactionDisplayCandidate,
 } from "./expansion-factions";
 import { STAGE1_ERA_VERIFICATIONS } from "./expansion-readiness";
@@ -233,5 +238,123 @@ describe("stage-8 last two factions: 13-faction colour set (MAP-105)", () => {
       expect(minPair(0.5, bg).min, `fill0.5 ${bg}`).toBeGreaterThanOrEqual(15);
       expect(minPair(0.95, bg).min, `border ${bg}`).toBeGreaterThanOrEqual(30);
     }
+  });
+});
+
+describe("Nihonmatsu alternatives against CJ's actual 23-castle palette (MAP-106)", () => {
+  const cjEleven = CJ_STAGE8_PROVISIONAL_PALETTE.filter(
+    (p) => !p.house.includes("（旧）"),
+  ).map((p) => p.color);
+  const surfaces = [...MAP_SURFACE_COLORS.map((s) => s.color), "#4A8C28", "#6B7024"];
+  const mitoMagenta = "#FC00E8";
+
+  it("reproduces CJ's finding: MAP-105 deep green collapses vs CJ Ashina/Sano", () => {
+    expect(CJ_STAGE8_PROVISIONAL_PALETTE).toHaveLength(13);
+    expect(cjEleven).toHaveLength(11);
+    // CJ 2026-12-29 01:18: Ashina ΔE 26.72, Sano 29.13; Mito magenta
+    // minimum is Hojo 43.78. Ground colours are AK research values,
+    // not measured from CJ's build.
+    expect(deltaE76("#102C18", "#486B51")).toBeCloseTo(26.72, 1);
+    expect(deltaE76("#102C18", "#374151")).toBeCloseTo(29.13, 1);
+    const mitoMin = Math.min(...cjEleven.map((c) => deltaE76(mitoMagenta, c)));
+    expect(mitoMin).toBeCloseTo(43.78, 1);
+  });
+
+  it("every alternative clears ΔE 38 vs CJ eleven, Mito magenta and surfaces", () => {
+    for (const alt of NIHONMATSU_CJ_PALETTE_ALTERNATIVES) {
+      for (const e of [...cjEleven, mitoMagenta, ...surfaces])
+        expect(deltaE76(alt.color, e), `${alt.color} vs ${e}`).toBeGreaterThanOrEqual(38);
+      expect(alt.flagCut).toBe("swallowtail");
+    }
+    const [balanced, lightest, darkest] = NIHONMATSU_CJ_PALETTE_ALTERNATIVES;
+    if (!balanced || !lightest || !darkest) throw new Error("alternatives incomplete");
+    // Balanced dusty rose: white bars stay readable (contrast >= 4.5)
+    // where the ΔE-maximal light rose is marginal (3.07).
+    expect(whiteContrast(balanced.color)).toBeGreaterThanOrEqual(4.5);
+    expect(whiteContrast(lightest.color)).toBeLessThan(3.5);
+    expect(whiteContrast(darkest.color)).toBeGreaterThanOrEqual(10);
+  });
+
+  it("territory tint, not flag colour, binds; set minimum is pre-existing", () => {
+    const balanced = NIHONMATSU_CJ_PALETTE_ALTERNATIVES[0];
+    if (!balanced) throw new Error("balanced alternative missing");
+    const others = [...cjEleven, mitoMagenta];
+    for (const bg of ["#7ED321", "#4A8C28", "#6B7024"]) {
+      const nearest = (alpha: number) =>
+        Math.min(
+          ...others.map((o) =>
+            deltaE76(blendHex(balanced.color, bg, alpha), blendHex(o, bg, alpha)),
+          ),
+        );
+      expect(nearest(0.24), `fill ${bg}`).toBeLessThan(10);
+      expect(nearest(0.5), `fill0.5 ${bg}`).toBeGreaterThanOrEqual(14);
+      expect(nearest(0.95), `border ${bg}`).toBeGreaterThanOrEqual(35);
+    }
+    // Tightest flag pair in CJ's eleven is Kokujin/Sano 21.4, which no
+    // Nihonmatsu colour can fix; kamon/flag cut must carry that pair.
+    let min = Infinity;
+    for (let i = 0; i < cjEleven.length; i++)
+      for (let j = i + 1; j < cjEleven.length; j++)
+        min = Math.min(min, deltaE76(cjEleven[i] ?? "", cjEleven[j] ?? ""));
+    expect(min).toBeCloseTo(21.38, 1);
+    expect(deltaE76("#64748B", "#374151")).toBeCloseTo(21.38, 1);
+  });
+});
+
+describe("colour-vision-deficiency check vs CJ palette (MAP-107)", () => {
+  const cjEleven = CJ_STAGE8_PROVISIONAL_PALETTE.filter(
+    (p) => !p.house.includes("（旧）"),
+  ).map((p) => p.color);
+  const others = [...cjEleven, "#FC00E8"];
+  const visions: ColorVision[] = ["protanopia", "deuteranopia", "tritanopia"];
+  const cvdMin = (color: string, vision: ColorVision) =>
+    Math.min(
+      ...others.map((o) =>
+        deltaE76(simulateColorVision(color, vision), simulateColorVision(o, vision)),
+      ),
+    );
+
+  it("MAP-106 dusty rose collapses vs neighbour Ashina under protanopia", () => {
+    const dusty = NIHONMATSU_CJ_PALETTE_ALTERNATIVES[0];
+    if (!dusty) throw new Error("dusty rose missing");
+    // Normal vision separates the pair widely; protanopia does not,
+    // so Ashina/Nihonmatsu must differ by kamon and flag cut, not
+    // colour alone.
+    expect(deltaE76(dusty.color, "#486B51")).toBeGreaterThan(38);
+    expect(
+      deltaE76(
+        simulateColorVision(dusty.color, "protanopia"),
+        simulateColorVision("#486B51", "protanopia"),
+      ),
+    ).toBeLessThan(6);
+    expect(cvdMin(dusty.color, "deuteranopia")).toBeLessThan(15);
+  });
+
+  it("light rose and near-black brown keep every CVD minimum above 10", () => {
+    for (const alt of NIHONMATSU_CJ_PALETTE_ALTERNATIVES.slice(1))
+      for (const vision of visions)
+        expect(cvdMin(alt.color, vision), `${alt.color} ${vision}`).toBeGreaterThan(10);
+  });
+
+  it("CVD-robust purple trades normal-vision separation for worst-vision 25+", () => {
+    const purple = NIHONMATSU_CVD_ROBUST_CANDIDATE;
+    for (const vision of visions)
+      expect(cvdMin(purple.color, vision), vision).toBeGreaterThanOrEqual(25);
+    // Normal-vision minimum (Hojo) is below the MAP-106 ΔE 38 line.
+    const normalMin = Math.min(...others.map((o) => deltaE76(purple.color, o)));
+    expect(normalMin).toBeGreaterThan(30);
+    expect(normalMin).toBeLessThan(38);
+    expect(whiteContrast(purple.color)).toBeGreaterThanOrEqual(9);
+  });
+
+  it("CJ's existing palette already collapses under CVD, so colour alone cannot identify clans", () => {
+    const sim = (hex: string, vision: ColorVision) => simulateColorVision(hex, vision);
+    // Deuteranopia: Yuki/Sano, Uesugi/Hojo, Mito magenta/Uesugi.
+    expect(deltaE76(sim("#AD1457", "deuteranopia"), sim("#374151", "deuteranopia"))).toBeLessThan(3);
+    expect(deltaE76(sim("#2563EB", "deuteranopia"), sim("#7C3AED", "deuteranopia"))).toBeLessThan(3);
+    expect(deltaE76(sim("#FC00E8", "deuteranopia"), sim("#2563EB", "deuteranopia"))).toBeLessThan(5);
+    // Protanopia: Narita/Ota. Tritanopia: Takeda/Yuki.
+    expect(deltaE76(sim("#EF6C00", "protanopia"), sim("#A16207", "protanopia"))).toBeLessThan(12);
+    expect(deltaE76(sim("#B3261E", "tritanopia"), sim("#AD1457", "tritanopia"))).toBeLessThan(10);
   });
 });
