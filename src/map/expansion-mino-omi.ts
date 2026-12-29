@@ -44,8 +44,11 @@ export interface MinoOmiCandidate {
  * 136.425-140.840625, lat 34.40172413793103-37.87413793103448;
  * 0.028125 deg lon / ~0.022845 deg lat per tile). Padding west 32
  * tiles keeps every candidate >=12 tiles from the new border,
- * matching the margin rule used for terrains B and C. Terrain C
- * would embed unchanged at offset (32, 0). Not yet generated.
+ * matching the margin rule used for terrains B and C. Generated
+ * 2026-12-30 (MAP-116) as data/tile-map-d.v1.json with terrain C
+ * embedded unchanged at offset (32, 0); see terrain-d.ts. Five
+ * candidates land on land; Naegi's projection tile is river, with
+ * nearest-land suggestion (69,102) forest for CJ.
  */
 export const MINO_OMI_TERRAIN_EXTENSION = {
   baseColumns: 157,
@@ -58,7 +61,7 @@ export const MINO_OMI_TERRAIN_EXTENSION = {
   lon1: 140.840625,
   lat0: 34.40172413793103,
   lat1: 37.87413793103448,
-  status: "spec-only-not-generated",
+  status: "generated-map116-tile-map-d",
 } as const;
 
 /** Existing anchors (terrain-C tiles shifted +32 west padding). */
