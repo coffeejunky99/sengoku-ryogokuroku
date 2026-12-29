@@ -487,3 +487,73 @@ export const NIHONMATSU_LINEAR_CVD_BALANCED_CANDIDATE: {
   flagCut: "swallowtail",
   note: "くすんだ濃赤茶。通常視最小ΔE38.0、線形CVD最小P14.83/D12.84/T16.90、白紋コントラスト8.93、L31.2、地表面最近は山46.7。通常視38以上の中でCVD最悪値が最良だが、くすみ薔薇より暗い",
 };
+
+/**
+ * MAP-110 CVD identification audit (2026-12-29): every pair in CJ's
+ * provisional palette -- with the Mito magenta candidate and the
+ * MAP-109 balanced Nihonmatsu candidate #743830 substituted for the
+ * two old colours -- whose simulated ΔE falls below the threshold,
+ * per vision type. Colour alone therefore cannot identify these
+ * pairs (AGENTS.md UI rule); each needs a non-colour cue that is
+ * already documented in AK data or still missing:
+ *   - P: 結城/佐野 2.22 -- both tomoe, Sano's swirl direction is
+ *     still unspecified, so flag cut (swallowtail vs pennant
+ *     candidate) and castle label must carry it until the kamon
+ *     direction is sourced. 上杉/水戸江戸候補 4.12 -- Mito is a
+ *     pennant with 左三つ巴; Uesugi's cut/kamon in CJ's build are
+ *     not in AK data, so this pair is a CJ-side cue check.
+ *   - D: 結城/蘆名 0.82 (右三つ巴 vs 丸に三引両: glyph differs),
+ *     上杉/北条 1.93 (both existing clans; cue check is CJ-side),
+ *     国人/菅谷 7.42 (Sugaya kamon confirmed 亀甲の内に桔梗 in
+ *     MAP-108 but not yet in display data; Kokujin is a grouping,
+ *     not one house, so label matters), 武田/太田 9.91 (太田桔梗
+ *     sourced; Takeda glyph not in AK display data).
+ *   - T: 国人/蘆名 9.25 (丸に三引両 glyph vs grouping label).
+ * The Nihonmatsu candidate #743830 appears in no collapsing pair
+ * (worst CVD minimum 12.84), and normal-vision tightest pair stays
+ * 国人/佐野 21.38. Planning audit only; adoption stays with CJ,
+ * runtime not wired, frozen v16 unchanged.
+ */
+export const CJ_PALETTE_WITH_CANDIDATES: readonly { house: string; color: string }[] = [
+  ...CJ_STAGE8_PROVISIONAL_PALETTE.filter(
+    (p) => p.house !== "水戸江戸（旧）" && p.house !== "二本松畠山（旧）",
+  ),
+  { house: "水戸江戸候補", color: "#FC00E8" },
+  { house: "二本松候補", color: NIHONMATSU_LINEAR_CVD_BALANCED_CANDIDATE.color },
+];
+
+/** ΔE below which two flag colours are treated as collapsed. */
+export const CVD_COLLAPSE_THRESHOLD = 10;
+
+export interface CvdCollapsePair {
+  a: string;
+  b: string;
+  deltaE: number;
+}
+
+/**
+ * All pairs in `palette` collapsing under `vision`, sorted by ΔE.
+ * Lets CJ re-run the audit on any palette change instead of trusting
+ * the figures quoted in comments.
+ */
+export function cvdCollapsePairs(
+  palette: readonly { house: string; color: string }[],
+  vision: ColorVision,
+  threshold: number = CVD_COLLAPSE_THRESHOLD,
+): CvdCollapsePair[] {
+  const simulated = palette.map((p) => ({
+    house: p.house,
+    color: simulateColorVision(p.color, vision),
+  }));
+  const pairs: CvdCollapsePair[] = [];
+  for (let i = 0; i < simulated.length; i++) {
+    for (let j = i + 1; j < simulated.length; j++) {
+      const a = simulated[i];
+      const b = simulated[j];
+      if (!a || !b) continue;
+      const d = deltaE76(a.color, b.color);
+      if (d < threshold) pairs.push({ a: a.house, b: b.house, deltaE: d });
+    }
+  }
+  return pairs.sort((x, y) => x.deltaE - y.deltaE);
+}

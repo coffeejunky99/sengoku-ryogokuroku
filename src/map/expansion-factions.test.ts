@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  CJ_PALETTE_WITH_CANDIDATES,
   CJ_STAGE8_PROVISIONAL_PALETTE,
   EXISTING_CLAN_COLORS,
   INDEPENDENT_FACTION_CANDIDATES,
@@ -11,6 +12,7 @@ import {
   NIHONMATSU_LINEAR_CVD_BALANCED_CANDIDATE,
   STAGE8_FACTION_CANDIDATES,
   blendHex,
+  cvdCollapsePairs,
   deltaE76,
   simulateColorVision,
   whiteContrast,
@@ -388,5 +390,42 @@ describe("colour-vision-deficiency check vs CJ palette (MAP-107, linear fix MAP-
     expect(deltaE76(sim("#2563EB", "deuteranopia"), sim("#7C3AED", "deuteranopia"))).toBeLessThan(3);
     // Tritanopia: Kokujin/Ashina.
     expect(deltaE76(sim("#64748B", "tritanopia"), sim("#486B51", "tritanopia"))).toBeLessThan(10);
+  });
+});
+
+describe("MAP-110 CVD identification audit", () => {
+  it("candidate palette is 13 houses with old Mito/Nihonmatsu replaced", () => {
+    expect(CJ_PALETTE_WITH_CANDIDATES).toHaveLength(13);
+    const houses = CJ_PALETTE_WITH_CANDIDATES.map((p) => p.house);
+    expect(houses).not.toContain("水戸江戸（旧）");
+    expect(houses).not.toContain("二本松畠山（旧）");
+    expect(houses).toContain("二本松候補");
+  });
+
+  it("collapsing pairs per vision match the audited list, Nihonmatsu in none", () => {
+    const names = (vision: ColorVision) =>
+      cvdCollapsePairs(CJ_PALETTE_WITH_CANDIDATES, vision).map((p) => `${p.a}/${p.b}`);
+    expect(names("protanopia")).toEqual(["結城/佐野", "上杉/水戸江戸候補"]);
+    expect(names("deuteranopia")).toEqual([
+      "結城/蘆名",
+      "上杉/北条",
+      "国人/菅谷",
+      "武田/太田",
+    ]);
+    expect(names("tritanopia")).toEqual(["国人/蘆名"]);
+    for (const vision of ["protanopia", "deuteranopia", "tritanopia"] as const) {
+      for (const pair of cvdCollapsePairs(CJ_PALETTE_WITH_CANDIDATES, vision)) {
+        expect(pair.a).not.toBe("二本松候補");
+        expect(pair.b).not.toBe("二本松候補");
+        expect(pair.deltaE).toBeLessThan(10);
+      }
+    }
+  });
+
+  it("threshold parameter widens the audit monotonically", () => {
+    const strict = cvdCollapsePairs(CJ_PALETTE_WITH_CANDIDATES, "deuteranopia", 5);
+    const loose = cvdCollapsePairs(CJ_PALETTE_WITH_CANDIDATES, "deuteranopia", 20);
+    expect(strict.length).toBeLessThan(loose.length);
+    expect(strict.every((p) => p.deltaE < 5)).toBe(true);
   });
 });
