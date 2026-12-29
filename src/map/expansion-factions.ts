@@ -315,17 +315,17 @@ export const NIHONMATSU_CJ_PALETTE_ALTERNATIVES: readonly {
   {
     color: "#A4645C",
     flagCut: "swallowtail",
-    note: "推奨バランス。くすみ薔薇、最小ΔE38.6（太田）、白紋コントラスト4.61、L49.2。地表面最近は山45.0",
+    note: "くすみ薔薇、通常視最小ΔE38.6（太田）、白紋コントラスト4.61、L49.2。地表面最近は山45.0。ただし線形CVD（MAP-109）ではP型で隣接蘆名とΔE3.79に潰れ、T型最小7.14",
   },
   {
     color: "#C8807C",
     flagCut: "swallowtail",
-    note: "最小ΔE最大41.6（国人）だが白紋コントラスト3.07で小サイズの白い二つ引が弱い",
+    note: "通常視最小ΔE最大41.6（国人）だが白紋コントラスト3.07で小サイズの白い二つ引が弱い。線形CVD最小はP6.51/D21.97/T14.99",
   },
   {
     color: "#4C1804",
     flagCut: "swallowtail",
-    note: "最小ΔE42.7・コントラスト14.6だがL16.5のほぼ黒茶で、深緑案の暗さ問題が残る",
+    note: "通常視最小ΔE42.7・コントラスト14.6、線形CVD最小P21.51/D27.99/T31.14と全型強いがL16.5のほぼ黒茶で、深緑案の暗さ問題が残る",
   },
 ];
 
@@ -376,34 +376,47 @@ export function deltaE76(a: string, b: string): number {
 }
 
 /**
- * Colour-vision-deficiency check (MAP-107) of the MAP-106 Nihonmatsu
+ * Colour-vision-deficiency check of the MAP-106 Nihonmatsu
  * alternatives under CJ's actual palette, using the Machado et al.
- * (2009) severity-1.0 simulation matrices applied in sRGB space -- an
- * approximation for ranking, not a clinical model. Findings:
- *   - The MAP-106 recommended dusty rose #A4645C collapses against
- *     geographic neighbour Ashina #486B51 under protanopia
- *     (ΔE ~4) and is weak under deuteranopia (~11), even though it
- *     separates by ΔE 38.6+ in normal vision. Adjacent houses must
- *     not rely on that pair's colour alone.
- *   - Light rose #C8807C and near-black brown #4C1804 keep every
- *     CVD minimum above ΔE 10 against CJ's eleven + Mito magenta,
- *     at the cost of white-kamon contrast (3.07) or darkness
- *     (L 16.5) respectively.
- *   - A grid search (step 4, white contrast >= 4.5, L 30-65)
- *     maximising the worst of normal/protan/deutan/tritan minima
- *     lands on dark purple #7C0094 (worst-vision minimum ΔE 26.0,
- *     contrast 9.19), but its normal-vision minimum drops to 33.9
- *     (Hojo) and it adds a fourth purple/magenta-family flag.
- *   - No colour with normal-vision minimum >= 38 keeps all CVD
- *     minima above ~10 (best is green #2C842C at 9.8), and CJ's
- *     existing palette already collapses under CVD (deuteranopia:
- *     Yuki/Sano ΔE ~1.5, Uesugi/Hojo ~1.8, Mito magenta/Uesugi ~3;
- *     protanopia: Narita/Ota ~10; tritanopia: Takeda/Yuki ~8.8).
+ * (2009) severity-1.0 simulation matrices. MAP-107 originally
+ * applied the matrices to gamma-encoded sRGB, which is wrong: the
+ * matrices act on linear RGB (CJ 2026-12-29 09:19, citing the
+ * colorspace package's simulate_cvd, linear=TRUE, and Machado
+ * p.1294). MAP-109 fixes simulateColorVision to decode sRGB to
+ * linear, apply the matrix, clip, and re-encode, and re-derives
+ * every figure below; CJ's linear-condition numbers reproduce
+ * exactly (dusty rose P/D/T minima 3.79/12.28/7.14, light rose
+ * 6.51/21.97/14.99, near-black brown 21.51/27.99/31.14, dark
+ * purple 26.36/26.11/15.91 -- so the MAP-107 claims "purple 25+
+ * in every vision" and "light rose 10+ in every vision" do not
+ * hold). Findings under the linear condition:
+ *   - Dusty rose #A4645C still collapses against geographic
+ *     neighbour Ashina #486B51 under protanopia (ΔE 3.79) and is
+ *     weak under tritanopia (minimum 7.14 vs Ota).
+ *   - Light rose #C8807C fails protanopia (6.51 vs Utsunomiya);
+ *     only near-black brown #4C1804 keeps every CVD minimum
+ *     above 20, at L 16.5 darkness.
+ *   - Dark purple #7C0094 is strong in P/D (26+) but tritanopia
+ *     drops to 15.91 (Sugaya), and normal minimum is 33.9.
+ *   - Re-running the grid search (step 4, contrast >= 4.5,
+ *     L 30-65) under the linear condition, the worst-vision
+ *     optimum is #602C90 at 21.8 but normal minimum falls to
+ *     26.4; #642898 balances normal 31.1 with CVD minima 21.2+.
+ *     Restricting to normal minimum >= 38, the best CVD worst
+ *     case is muted dark red-brown #743830 (normal 38.0, P 14.83,
+ *     D 12.84, T 16.90, contrast 8.93, L 31.2, nearest surface
+ *     mountain 46.7) -- better than dusty rose on every CVD
+ *     minimum and contrast, at the cost of a darker flag.
+ *   - CJ's existing palette collapses under linear CVD too
+ *     (protanopia: Yuki/Sano 2.22, Mito magenta/Uesugi 4.12 -- so
+ *     the Mito candidate is not separable from Uesugi by colour
+ *     alone under P; deuteranopia: Yuki/Ashina 0.82,
+ *     Uesugi/Hojo 1.93; tritanopia: Kokujin/Ashina 9.25).
  * So colour can never be the only clan identifier (AGENTS.md UI
- * rule): kamon glyph, flag cut and castle labels must carry CVD
- * identification, and the Nihonmatsu choice should at minimum avoid
- * a CVD collapse against its Ashina neighbour. Adoption remains
- * CJ's decision; planning data only, runtime not wired.
+ * rule): kamon glyph (historically attested only, per the user
+ * 2026-12-29), flag cut and castle labels must carry CVD
+ * identification. Formal adoption stays on hold with CJ;
+ * planning data only, runtime not wired, frozen v16 unchanged.
  */
 export type ColorVision = "protanopia" | "deuteranopia" | "tritanopia";
 
@@ -425,16 +438,22 @@ const CVD_MATRICES: Record<ColorVision, readonly (readonly number[])[]> = {
   ],
 };
 
-/** Simulate a #RRGGBB colour under a colour-vision deficiency. */
+/**
+ * Simulate a #RRGGBB colour under a colour-vision deficiency.
+ * Machado et al. (2009) matrices act on linear RGB, so decode
+ * sRGB first, clip in linear space, then re-encode (MAP-109).
+ */
 export function simulateColorVision(hex: string, vision: ColorVision): string {
-  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const decode = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const encode = (c: number) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
+  const lin = [1, 3, 5].map((i) => decode(parseInt(hex.slice(i, i + 2), 16) / 255));
   const m = CVD_MATRICES[vision];
   const out = m.map((row) =>
-    Math.min(1, Math.max(0, row.reduce((sum, v, j) => sum + v * (c[j] ?? 0), 0))),
+    Math.min(1, Math.max(0, row.reduce((sum, v, j) => sum + v * (lin[j] ?? 0), 0))),
   );
   return `#${out
     .map((v) =>
-      Math.round(v * 255)
+      Math.round(encode(v) * 255)
         .toString(16)
         .padStart(2, "0")
         .toUpperCase(),
@@ -450,5 +469,21 @@ export const NIHONMATSU_CVD_ROBUST_CANDIDATE: {
 } = {
   color: "#7C0094",
   flagCut: "swallowtail",
-  note: "濃紫。通常/P/D/T型の最悪最小ΔE26.0・白紋コントラスト9.19と色覚多様性に最も強いが、通常視の最小は北条33.9まで下がり、紫・マゼンタ系が4勢力目になる",
+  note: "濃紫。線形CVD（MAP-109）ではP26.36/D26.11と強いがT15.91（菅谷）まで下がり、通常視最小も北条33.9。白紋コントラスト9.19。紫・マゼンタ系が4勢力目になる",
+};
+
+/**
+ * Balanced Nihonmatsu candidate from the MAP-109 linear-CVD grid
+ * search: the best CVD worst case among colours keeping normal
+ * minimum ΔE >= 38 (see the CVD comment above). Adoption is CJ's
+ * decision; formal colour remains on hold.
+ */
+export const NIHONMATSU_LINEAR_CVD_BALANCED_CANDIDATE: {
+  color: string;
+  flagCut: FlagCut;
+  note: string;
+} = {
+  color: "#743830",
+  flagCut: "swallowtail",
+  note: "くすんだ濃赤茶。通常視最小ΔE38.0、線形CVD最小P14.83/D12.84/T16.90、白紋コントラスト8.93、L31.2、地表面最近は山46.7。通常視38以上の中でCVD最悪値が最良だが、くすみ薔薇より暗い",
 };

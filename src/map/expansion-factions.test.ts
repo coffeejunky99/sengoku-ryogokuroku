@@ -8,6 +8,7 @@ import {
   NEXT_FACTION_CANDIDATES,
   NIHONMATSU_CJ_PALETTE_ALTERNATIVES,
   NIHONMATSU_CVD_ROBUST_CANDIDATE,
+  NIHONMATSU_LINEAR_CVD_BALANCED_CANDIDATE,
   STAGE8_FACTION_CANDIDATES,
   blendHex,
   deltaE76,
@@ -301,7 +302,7 @@ describe("Nihonmatsu alternatives against CJ's actual 23-castle palette (MAP-106
   });
 });
 
-describe("colour-vision-deficiency check vs CJ palette (MAP-107)", () => {
+describe("colour-vision-deficiency check vs CJ palette (MAP-107, linear fix MAP-109)", () => {
   const cjEleven = CJ_STAGE8_PROVISIONAL_PALETTE.filter(
     (p) => !p.house.includes("（旧）"),
   ).map((p) => p.color);
@@ -314,12 +315,26 @@ describe("colour-vision-deficiency check vs CJ palette (MAP-107)", () => {
       ),
     );
 
+  // Machado matrices act on linear RGB (CJ 2026-12-29 09:19). These
+  // minima reproduce CJ's linear-condition recalculation exactly;
+  // the MAP-107 gamma-space figures (purple 25+ everywhere, light
+  // rose 10+ everywhere) were wrong and must not regress.
+  it("reproduces CJ linear-condition minima for all four candidates", () => {
+    const expected: Record<string, [number, number, number]> = {
+      "#A4645C": [3.79, 12.28, 7.14],
+      "#C8807C": [6.51, 21.97, 14.99],
+      "#4C1804": [21.51, 27.99, 31.14],
+      "#7C0094": [26.36, 26.11, 15.91],
+    };
+    for (const [color, minima] of Object.entries(expected))
+      visions.forEach((vision, i) => {
+        expect(cvdMin(color, vision), `${color} ${vision}`).toBeCloseTo(minima[i] ?? -1, 1);
+      });
+  });
+
   it("MAP-106 dusty rose collapses vs neighbour Ashina under protanopia", () => {
     const dusty = NIHONMATSU_CJ_PALETTE_ALTERNATIVES[0];
     if (!dusty) throw new Error("dusty rose missing");
-    // Normal vision separates the pair widely; protanopia does not,
-    // so Ashina/Nihonmatsu must differ by kamon and flag cut, not
-    // colour alone.
     expect(deltaE76(dusty.color, "#486B51")).toBeGreaterThan(38);
     expect(
       deltaE76(
@@ -327,34 +342,51 @@ describe("colour-vision-deficiency check vs CJ palette (MAP-107)", () => {
         simulateColorVision("#486B51", "protanopia"),
       ),
     ).toBeLessThan(6);
-    expect(cvdMin(dusty.color, "deuteranopia")).toBeLessThan(15);
+    expect(cvdMin(dusty.color, "tritanopia")).toBeLessThan(10);
   });
 
-  it("light rose and near-black brown keep every CVD minimum above 10", () => {
-    for (const alt of NIHONMATSU_CJ_PALETTE_ALTERNATIVES.slice(1))
-      for (const vision of visions)
-        expect(cvdMin(alt.color, vision), `${alt.color} ${vision}`).toBeGreaterThan(10);
-  });
-
-  it("CVD-robust purple trades normal-vision separation for worst-vision 25+", () => {
-    const purple = NIHONMATSU_CVD_ROBUST_CANDIDATE;
+  it("only near-black brown keeps every CVD minimum above 20; light rose fails P", () => {
+    const [lightRose, brown] = NIHONMATSU_CJ_PALETTE_ALTERNATIVES.slice(1);
+    if (!lightRose || !brown) throw new Error("alternatives missing");
+    expect(cvdMin(lightRose.color, "protanopia")).toBeLessThan(10);
     for (const vision of visions)
-      expect(cvdMin(purple.color, vision), vision).toBeGreaterThanOrEqual(25);
-    // Normal-vision minimum (Hojo) is below the MAP-106 ΔE 38 line.
+      expect(cvdMin(brown.color, vision), vision).toBeGreaterThan(20);
+  });
+
+  it("CVD-robust purple is P/D-strong but tritanopia drops below 25", () => {
+    const purple = NIHONMATSU_CVD_ROBUST_CANDIDATE;
+    expect(cvdMin(purple.color, "protanopia")).toBeGreaterThanOrEqual(25);
+    expect(cvdMin(purple.color, "deuteranopia")).toBeGreaterThanOrEqual(25);
+    expect(cvdMin(purple.color, "tritanopia")).toBeLessThan(25);
+    expect(cvdMin(purple.color, "tritanopia")).toBeGreaterThan(15);
     const normalMin = Math.min(...others.map((o) => deltaE76(purple.color, o)));
     expect(normalMin).toBeGreaterThan(30);
     expect(normalMin).toBeLessThan(38);
     expect(whiteContrast(purple.color)).toBeGreaterThanOrEqual(9);
   });
 
-  it("CJ's existing palette already collapses under CVD, so colour alone cannot identify clans", () => {
+  it("linear grid balanced candidate keeps normal 38+ and every CVD minimum 12+", () => {
+    const balanced = NIHONMATSU_LINEAR_CVD_BALANCED_CANDIDATE;
+    expect(balanced.flagCut).toBe("swallowtail");
+    const normalMin = Math.min(...others.map((o) => deltaE76(balanced.color, o)));
+    expect(normalMin).toBeGreaterThanOrEqual(38);
+    for (const vision of visions)
+      expect(cvdMin(balanced.color, vision), vision).toBeGreaterThanOrEqual(12);
+    expect(whiteContrast(balanced.color)).toBeGreaterThanOrEqual(8);
+    // Nearest map surface (mountain) stays well clear.
+    expect(deltaE76(balanced.color, "#6B7024")).toBeGreaterThan(40);
+  });
+
+  it("CJ palette already collapses under linear CVD, so colour alone cannot identify clans", () => {
     const sim = (hex: string, vision: ColorVision) => simulateColorVision(hex, vision);
-    // Deuteranopia: Yuki/Sano, Uesugi/Hojo, Mito magenta/Uesugi.
-    expect(deltaE76(sim("#AD1457", "deuteranopia"), sim("#374151", "deuteranopia"))).toBeLessThan(3);
+    // Protanopia: Yuki/Sano, and Mito magenta vs Uesugi (colour alone
+    // cannot separate the Mito candidate from Uesugi under P).
+    expect(deltaE76(sim("#AD1457", "protanopia"), sim("#374151", "protanopia"))).toBeLessThan(3);
+    expect(deltaE76(sim("#FC00E8", "protanopia"), sim("#2563EB", "protanopia"))).toBeLessThan(5);
+    // Deuteranopia: Yuki/Ashina, Uesugi/Hojo.
+    expect(deltaE76(sim("#AD1457", "deuteranopia"), sim("#486B51", "deuteranopia"))).toBeLessThan(2);
     expect(deltaE76(sim("#2563EB", "deuteranopia"), sim("#7C3AED", "deuteranopia"))).toBeLessThan(3);
-    expect(deltaE76(sim("#FC00E8", "deuteranopia"), sim("#2563EB", "deuteranopia"))).toBeLessThan(5);
-    // Protanopia: Narita/Ota. Tritanopia: Takeda/Yuki.
-    expect(deltaE76(sim("#EF6C00", "protanopia"), sim("#A16207", "protanopia"))).toBeLessThan(12);
-    expect(deltaE76(sim("#B3261E", "tritanopia"), sim("#AD1457", "tritanopia"))).toBeLessThan(10);
+    // Tritanopia: Kokujin/Ashina.
+    expect(deltaE76(sim("#64748B", "tritanopia"), sim("#486B51", "tritanopia"))).toBeLessThan(10);
   });
 });
