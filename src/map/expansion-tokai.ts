@@ -46,8 +46,9 @@ export interface TokaiCandidate {
  * 37.87413793103448; 0.028125 deg lon / ~0.022845 deg lat per tile).
  * Padding west 40 and south 24 tiles keeps every candidate >=12 tiles
  * from the new border, matching the margin rule used for terrain B.
- * Generation itself (GSI DEM + water, same pipeline/manifests as
- * terrain B) is the next step and is NOT done in this module.
+ * Generated 2026-12-29 (MAP-113) as data/tile-map-c.v1.json with
+ * the same GSI DEM + water pipeline/manifests as terrain B; see
+ * terrain-c.ts. All six candidates land on land tiles.
  */
 export const TOKAI_TERRAIN_EXTENSION = {
   baseColumns: 117,
@@ -60,7 +61,7 @@ export const TOKAI_TERRAIN_EXTENSION = {
   lon1: 140.840625,
   lat0: 34.40172413793103,
   lat1: 37.87413793103448,
-  status: "spec-only-not-generated",
+  status: "generated-map113-tile-map-c",
 } as const;
 
 /** Existing-map anchors the new region must connect to (extended-grid
