@@ -100,6 +100,32 @@ export const KAMON_UPDATES_20261228: readonly KamonUpdate[] = [
   },
 ];
 
+/**
+ * Kamon status as of 2026-12-29 (MAP-108/110/111). Sugaya's
+ * 亀甲の内に桔梗 is confirmed in Tsuchiura City Museum material
+ * (derived from 関東幕注文); CJ re-verified it 2026-12-29 12:15 and
+ * integrated an original simplified drawing. Oi remains unconfirmed:
+ * CJ noted a modern 松皮菱 example (御城印 etc.) but the house/period
+ * direct source and variants are unverified, so it stays unadopted
+ * under the user's historical-only rule.
+ */
+export const KAMON_UPDATES_20261229: readonly KamonUpdate[] = [
+  {
+    castleId: "tsuchiura-jo",
+    house: "菅谷氏",
+    kamon: "亀甲の内に桔梗",
+    note: "土浦市立博物館『霞』番外第5号（2022-11-01）p1が関東幕注文を根拠に記載。異伝（亀甲に十二葉菊／亀甲に巴）の扱いはCJ判断。現代図版の転載はせず独自簡略図案のみ",
+    sourceUrl: "https://www.city.tsuchiura.lg.jp/data/doc/1667201240_doc_44_0.pdf",
+  },
+  {
+    castleId: "komoro-jo",
+    house: "大井氏",
+    kamon: null,
+    note: "再確認でも未確認（MAP-110）。CJ 12/29 12:15：御城印等の現代資料に松皮菱の例があるが対象系統・年代の直接史料と異伝が未照合のため未採用。小笠原三階菱も採用しない",
+    sourceUrl: "http://ja.wikipedia.org/wiki/大井氏",
+  },
+];
+
 export interface NotesCastlePlan {
   castleId: string;
   name: string;

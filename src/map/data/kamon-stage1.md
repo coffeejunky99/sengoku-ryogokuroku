@@ -108,3 +108,20 @@ KAMON_UPDATES_20261228）。データ本体は変更していない。
   「信濃 大井氏 家紋」検索の上位結果。未確認のまま保留とする。
   http://ja.wikipedia.org/wiki/大井氏
   https://shinshu-dcommons.pref.nagano.lg.jp/library/02BK0104132055
+
+## 追記（2026-12-29 12:45枠、MAP-111）
+
+- **菅谷氏（土浦城）＝亀甲の内に桔梗**（MAP-108で確認、CJが
+  2026-12-29 12:15枠で再照合し独自簡略図案を非公開B地図へ統合済み）。
+  土浦市立博物館『霞』番外第5号（2022-11-01）p1③が関東幕注文を
+  根拠に記載。同館2008年度夏季展示資料解説p3で土浦城主菅谷政貞も
+  照合済み（CJ記録）。異伝（亀甲に十二葉菊／亀甲に巴）の扱いは
+  CJ判断。AK表示データ（expansion-factions.ts）へ名称と独自簡略
+  図案（六角囲い＋五弁、kikkoKikyoGlyph）を反映し、出典は
+  expansion-notes.ts の KAMON_UPDATES_20261229 に記録。現代図版の
+  転載はしない。
+  https://www.city.tsuchiura.lg.jp/data/doc/1667201240_doc_44_0.pdf
+  https://www.city.tsuchiura.lg.jp/data/doc/1220539766_doc_44.pdf
+- **大井氏（小諸城）は未確認のまま**。CJ 12:15枠：御城印等の現代
+  資料に松皮菱の例があるが、対象系統・年代の直接史料と異伝が
+  未照合のため未採用。松皮菱・小笠原三階菱とも推測で採用しない。

@@ -108,7 +108,21 @@ describe("next four faction colours + territory tint at 11 factions", () => {
     expect(NEXT_FACTION_CANDIDATES.map((c) => c.castleId).sort()).toEqual(
       ["aizu-wakamatsu-jo", "iwatsuki-jo", "karasawayama-jo", "tsuchiura-jo"].sort(),
     );
-    expect(NEXT_FACTION_CANDIDATES.find((c) => c.castleId === "tsuchiura-jo")?.kamon).toBeNull();
+    // Sugaya confirmed 亀甲の内に桔梗 (MAP-108/111); no invented kamon.
+    const sugaya = NEXT_FACTION_CANDIDATES.find((c) => c.castleId === "tsuchiura-jo");
+    expect(sugaya?.kamon).toBe("亀甲の内に桔梗");
+    expect(sugaya?.glyph?.kind).toBe("kikko-kikyo");
+    if (sugaya?.glyph?.kind === "kikko-kikyo") {
+      expect(sugaya.glyph.hexagon).toHaveLength(6);
+      expect(sugaya.glyph.petals).toHaveLength(5);
+      for (const v of sugaya.glyph.hexagon)
+        expect(Math.hypot(v.x, v.y)).toBeLessThanOrEqual(1);
+      for (const petal of sugaya.glyph.petals) {
+        // Petal tips stay inside the hexagon ring (radius 0.92).
+        expect(Math.hypot(petal.tip.x, petal.tip.y)).toBeLessThan(0.92);
+        expect(Math.hypot(petal.centre.cx, petal.centre.cy) + petal.centre.r).toBeLessThan(0.92);
+      }
+    }
   });
 
   it("keeps flag colours separable (ΔE>=35) and white kamon readable", () => {

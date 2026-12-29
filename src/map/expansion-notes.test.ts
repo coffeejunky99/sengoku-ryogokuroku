@@ -7,6 +7,7 @@ import { planStage1Expansion, type MapProjection } from "./expansion";
 import {
   KAMON_UPDATES_20261227,
   KAMON_UPDATES_20261228,
+  KAMON_UPDATES_20261229,
   notesCastlePlans,
 } from "./expansion-notes";
 import { stage1Readiness } from "./expansion-readiness";
@@ -106,6 +107,16 @@ describe("ready-with-notes castle placement/road plans", () => {
       // Every referenced castle exists in the nationwide dataset.
       expect(castles.some((c) => c.id === k.castleId)).toBe(true);
     }
+  });
+
+  it("records 2026-12-29: Sugaya confirmed, Oi still null (MAP-111)", () => {
+    const byCastle = new Map(KAMON_UPDATES_20261229.map((k) => [k.castleId, k]));
+    expect(KAMON_UPDATES_20261229).toHaveLength(2);
+    expect(byCastle.get("tsuchiura-jo")?.kamon).toBe("亀甲の内に桔梗");
+    expect(byCastle.get("tsuchiura-jo")?.sourceUrl).toContain("city.tsuchiura.lg.jp");
+    expect(byCastle.get("komoro-jo")?.kamon).toBeNull();
+    for (const k of KAMON_UPDATES_20261229)
+      expect(castles.some((c) => c.id === k.castleId)).toBe(true);
   });
 
   it("is deterministic", () => {

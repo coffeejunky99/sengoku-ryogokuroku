@@ -49,6 +49,13 @@ export type KamonGlyph =
       ringRadius: number | null;
     }
   | {
+      kind: "kikko-kikyo";
+      /** Hexagon (亀甲) vertices, unit coords, first vertex at top. */
+      hexagon: readonly { x: number; y: number }[];
+      /** Five kikyo petals: tip point + petal centre, unit coords. */
+      petals: readonly { tip: { x: number; y: number }; centre: GlyphCircle }[];
+    }
+  | {
       kind: "moon-bars";
       /** Crescent = outer circle minus the offset cut circle. */
       moonOuter: GlyphCircle;
@@ -100,6 +107,28 @@ function tomoeGlyph(direction: -1 | 1): KamonGlyph {
   return { kind: "tomoe", direction, heads, tailTips };
 }
 
+/**
+ * Original simplified 亀甲の内に桔梗 geometry (MAP-111): a point-top
+ * hexagon ring with five pointed petals inside. The kamon name is
+ * source-confirmed for Sugaya (Tsuchiura City Museum, MAP-108; CJ
+ * 2026-12-29 12:15 re-verified and integrated a simplified drawing);
+ * this geometry is AK's own, no historical figure is copied.
+ */
+export function kikkoKikyoGlyph(): KamonGlyph {
+  const hexagon = Array.from({ length: 6 }, (_, i) => {
+    const a = -Math.PI / 2 + (i * Math.PI) / 3;
+    return { x: 0.92 * Math.cos(a), y: 0.92 * Math.sin(a) };
+  });
+  const petals = Array.from({ length: 5 }, (_, i) => {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+    return {
+      tip: { x: 0.58 * Math.cos(a), y: 0.58 * Math.sin(a) },
+      centre: { cx: 0.3 * Math.cos(a), cy: 0.3 * Math.sin(a), r: 0.2 },
+    };
+  });
+  return { kind: "kikko-kikyo", hexagon, petals };
+}
+
 export const INDEPENDENT_FACTION_CANDIDATES: readonly FactionDisplayCandidate[] = [
   {
     castleId: "utsunomiya-jo",
@@ -147,8 +176,9 @@ export const INDEPENDENT_FACTION_CANDIDATES: readonly FactionDisplayCandidate[] 
  * the seven colours above plus road/plain/sea/forest/mountain; every
  * candidate keeps ΔE >= 35 to all seven and to the surfaces. Kamon is
  * reported, never invented: Sano's tomoe direction is unspecified in
- * sources, Sugaya's is unconfirmed, so both stay plain-flag until CJ
- * decides; Ota's kikyo and Ashina's maru-ni-mitsubikiryu are the
+ * sources, so Sano stays plain-flag until CJ decides; Sugaya's
+ * 亀甲の内に桔梗 was source-confirmed later (MAP-108, glyph MAP-111);
+ * Ota's kikyo and Ashina's maru-ni-mitsubikiryu are the
  * sourced names from expansion-readiness/expansion-notes.
  */
 export interface NextFactionCandidate {
@@ -159,6 +189,8 @@ export interface NextFactionCandidate {
   kamon: string | null;
   color: string;
   flagCut: FlagCut;
+  /** Original simplified glyph when the kamon is source-confirmed. */
+  glyph?: KamonGlyph;
   note: string;
 }
 
@@ -194,10 +226,11 @@ export const NEXT_FACTION_CANDIDATES: readonly NextFactionCandidate[] = [
     castleId: "tsuchiura-jo",
     castleName: "土浦城",
     house: "菅谷氏",
-    kamon: null,
+    kamon: "亀甲の内に桔梗",
     color: "#BF7C39",
     flagCut: "rect",
-    note: "黄土。成田（橙）とは明度差で区別し旗形も変える。家紋未確認のため無地旗、広域地形（A案）採用が前提",
+    glyph: kikkoKikyoGlyph(),
+    note: "黄土。成田（橙）とは明度差で区別し旗形も変える。家紋は土浦市立博物館資料（関東幕注文由来）で亀甲の内に桔梗と確認済み（MAP-108、CJ 12/29 12:15再照合・簡略図案統合済み）。異伝（亀甲に十二葉菊／亀甲に巴）はCJ判断。広域地形（A案）採用が前提",
   },
 ];
 
