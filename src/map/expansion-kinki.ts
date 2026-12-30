@@ -50,9 +50,10 @@ export interface KinkiCandidate {
  * 0.028125 deg lon / ~0.022845 deg lat per tile). Padding west 16
  * and south 16 keeps every candidate >=12 tiles from the new
  * borders, matching the margin rule used for terrains B/C/D.
- * Terrain D would embed unchanged at offset (16, 0); generation
- * (same GSI DEM10B + bvmap pipeline) is the next step, not done
- * here.
+ * Generated 2026-12-30 (MAP-119) as data/tile-map-e.v1.json with
+ * terrain D embedded unchanged at offset (16, 0); see terrain-e.ts.
+ * Five candidates land on land; Shoryuji's projection tile is
+ * river, with nearest-land suggestion (21,129) forest for CJ.
  */
 export const KINKI_TERRAIN_EXTENSION = {
   baseColumns: 189,
@@ -65,7 +66,7 @@ export const KINKI_TERRAIN_EXTENSION = {
   lon1: 140.840625,
   lat0: 34.03620689655172,
   lat1: 37.87413793103448,
-  status: "spec-only-terrain-e-not-generated",
+  status: "generated-map119-tile-map-e",
 } as const;
 
 /** Existing anchors (terrain-D tiles shifted +16 west padding). */
