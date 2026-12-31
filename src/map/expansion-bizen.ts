@@ -45,7 +45,7 @@ export const BIZEN_TERRAIN_EXTENSION = {
   lon1: 140.840625,
   lat0: 34.03620689655172,
   lat1: 37.87413793103448,
-  status: "spec-only-generation-next-slot",
+  status: "generated-map125-tile-map-g",
 } as const;
 
 /** Existing anchors (terrain-F tiles shifted +32 west padding). */
