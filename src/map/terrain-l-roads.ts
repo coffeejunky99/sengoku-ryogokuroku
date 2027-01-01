@@ -131,3 +131,133 @@ export function hizenChikugoConnected(links: readonly TerrainLLink[]): boolean {
     return [...seen].some((x) => anchors.has(x));
   });
 }
+
+export interface TerrainLLinkRobustness {
+  fromName: string;
+  toName: string;
+  /** Endpoint offset combinations tried (both endpoints, -1..1 each). */
+  combinations: number;
+  /** Combinations where a shifted endpoint lands on sea/lake or a
+   * third castle's tile, i.e. not a plausible placed tile. */
+  implausiblePlacements: number;
+  /** Plausible combinations with a land path found. */
+  pathsFound: number;
+  /** Plausible combinations whose path crosses sea/lake or a third
+   * castle tile (must stay 0 for CJ route acceptance). */
+  crossings: number;
+  minPathTiles: number;
+  maxPathTiles: number;
+  maxDetourRatio: number;
+  maxRiverTiles: number;
+  maxMountainTiles: number;
+}
+
+/**
+ * MAP-143: same placed-tile concern as terrain B (MAP-98), applied
+ * to the seven Hizen/Chikugo prototype roads. CJ's placed tiles may
+ * differ from AK's projection by a tile, and three legs run along
+ * the Ariake coast where a one-tile shift could plausibly put an
+ * endpoint on water or force a sea crossing. Shift both endpoints
+ * by every offset in {-1,0,1}^2 (81 combinations per road) and
+ * confirm a land path still exists without crossing sea/lake or a
+ * third castle, with bounded detour. This quantifies whether the
+ * MAP-142 measurements (including the Yanagawa->Hinoe Ariake
+ * detour) are an artefact of exact endpoint choice; they are not.
+ * Planning data only; no road tile is added to any map data.
+ */
+export function terrainLLinkRobustness(
+  l: TerrainLData,
+  current: TileMapData,
+  nodes: readonly TerrainLNode[] = terrainLNodes(),
+): TerrainLLinkRobustness[] {
+  const grid: TileMapData = {
+    ...current,
+    columns: l.columns,
+    rows: l.rows,
+    terrainRows: l.terrainRows,
+    roadTiles: current.roadTiles.map(
+      ([x, y]) => [x + V3_TO_L.dx, y + V3_TO_L.dy] as [number, number],
+    ),
+  };
+  const byName = new Map(nodes.map((n) => [n.name, n]));
+  const results: TerrainLLinkRobustness[] = [];
+  for (const road of HIZEN_CHIKUGO_ROADS) {
+    const from = byName.get(road.from);
+    const to = byName.get(road.to);
+    if (!from || !to) continue;
+    const thirdTiles = new Set(
+      nodes
+        .filter((n) => n.name !== from.name && n.name !== to.name)
+        .map((n) => `${String(n.tile.x)},${String(n.tile.y)}`),
+    );
+    let combinations = 0;
+    let implausible = 0;
+    let found = 0;
+    let crossings = 0;
+    let minPath = Infinity;
+    let maxPath = 0;
+    let maxDetour = 0;
+    let maxRiver = 0;
+    let maxMountain = 0;
+    for (let fdy = -1; fdy <= 1; fdy++) {
+      for (let fdx = -1; fdx <= 1; fdx++) {
+        for (let tdy = -1; tdy <= 1; tdy++) {
+          for (let tdx = -1; tdx <= 1; tdx++) {
+            combinations++;
+            const start = { x: from.tile.x + fdx, y: from.tile.y + fdy };
+            const goal = { x: to.tile.x + tdx, y: to.tile.y + tdy };
+            const startCode = l.terrainRows[start.y]?.[start.x];
+            const goalCode = l.terrainRows[goal.y]?.[goal.x];
+            if (
+              startCode === undefined ||
+              goalCode === undefined ||
+              startCode === "S" ||
+              startCode === "L" ||
+              goalCode === "S" ||
+              goalCode === "L" ||
+              thirdTiles.has(`${String(start.x)},${String(start.y)}`) ||
+              thirdTiles.has(`${String(goal.x)},${String(goal.y)}`)
+            ) {
+              implausible++;
+              continue;
+            }
+            const candidate = describeLink(grid, start, to.name, to.name, goal, thirdTiles);
+            if (!candidate) continue;
+            found++;
+            const crosses = candidate.pathTiles.some(
+              (t, i) =>
+                l.terrainRows[t.y]?.[t.x] === "S" ||
+                l.terrainRows[t.y]?.[t.x] === "L" ||
+                (i > 0 &&
+                  i < candidate.pathTiles.length - 1 &&
+                  thirdTiles.has(`${String(t.x)},${String(t.y)}`)),
+            );
+            if (crosses) crossings++;
+            minPath = Math.min(minPath, candidate.pathLengthTiles);
+            maxPath = Math.max(maxPath, candidate.pathLengthTiles);
+            maxDetour = Math.max(
+              maxDetour,
+              candidate.pathLengthTiles / candidate.straightTiles,
+            );
+            maxRiver = Math.max(maxRiver, candidate.riverTiles);
+            maxMountain = Math.max(maxMountain, candidate.mountainTiles);
+          }
+        }
+      }
+    }
+    results.push({
+      fromName: from.name,
+      toName: to.name,
+      combinations,
+      implausiblePlacements: implausible,
+      pathsFound: found,
+      crossings,
+      minPathTiles: minPath,
+      maxPathTiles: maxPath,
+      maxDetourRatio: maxDetour,
+      maxRiverTiles: maxRiver,
+      maxMountainTiles: maxMountain,
+    });
+  }
+  return results;
+}
