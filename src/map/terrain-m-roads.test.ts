@@ -5,6 +5,7 @@ import tileMapJson from "./data/tile-map.v3.json";
 import type { TerrainMData } from "./terrain-m";
 import {
   higoBungoConnected,
+  terrainMLinkRobustness,
   terrainMLinks,
   terrainMNodes,
 } from "./terrain-m-roads";
@@ -69,6 +70,45 @@ describe("Higo/Bungo road tile paths on terrain M (MAP-146)", () => {
     expect(summary).toEqual(PINNED);
   });
 
+  it("roads survive +-1 tile endpoint shifts (MAP-147)", () => {
+    const robustness = terrainMLinkRobustness(m, current, nodes);
+    expect(robustness).toHaveLength(9);
+    for (const r of robustness) {
+      expect(r.combinations, r.fromName).toBe(81);
+      // Every plausible placement (endpoint not on sea/lake or a
+      // third castle) still yields a land path, and no path crosses
+      // sea/lake or a third castle tile.
+      expect(r.pathsFound, r.fromName).toBe(r.combinations - r.implausiblePlacements);
+      expect(r.crossings, r.fromName).toBe(0);
+    }
+    // Eight legs stay near-straight under any +-1 placement (max
+    // detour 1.173). The Hinoe->Shiki Amakusa detour persists under
+    // every plausible placement (min path 83.1t, max detour 12.208
+    // when endpoints shift toward each other across the strait), so
+    // it is geography, not endpoint choice: CJ drop/keep/sea-crossing
+    // decision stands as in MAP-146. Its coastal endpoints also have
+    // the most implausible water placements (41 of 81).
+    for (const r of robustness) {
+      if (r.fromName === "日野江城") {
+        expect(r.implausiblePlacements).toBe(41);
+        expect(r.minPathTiles).toBeGreaterThan(83);
+        expect(r.maxDetourRatio).toBeGreaterThan(12);
+      } else {
+        expect(r.maxDetourRatio, r.fromName).toBeLessThan(1.18);
+      }
+    }
+    const summary = robustness.map((r) => [
+      `${r.fromName}->${r.toName}`,
+      r.implausiblePlacements,
+      Math.round(r.minPathTiles * 10) / 10,
+      Math.round(r.maxPathTiles * 10) / 10,
+      Math.round(r.maxDetourRatio * 1000) / 1000,
+      r.maxRiverTiles,
+      r.maxMountainTiles,
+    ]);
+    expect(summary).toEqual(ROBUSTNESS_PINNED);
+  });
+
   it("is deterministic", () => {
     expect(JSON.stringify(terrainMLinks(m, current, nodes))).toBe(JSON.stringify(links));
   });
@@ -91,4 +131,16 @@ const PINNED: [string, number, number, number, number, number][] = [
   ["角牟礼城->岡城", 18.3, 16, 0, 0, 13],
   ["岡城->臼杵城", 17.5, 16, 1, 0, 2],
   ["隈本城->岡城", 26.9, 25, 0, 0, 7],
+];
+
+const ROBUSTNESS_PINNED: [string, number, number, number, number, number, number][] = [
+  ["柳川城->隈本城", 9, 17.1, 23, 1.121, 1, 0],
+  ["隈本城->宇土古城", 0, 4, 9.7, 1.082, 0, 0],
+  ["日野江城->志岐城", 41, 83.1, 86.9, 12.208, 1, 0],
+  ["宇土古城->人吉城", 0, 18.2, 23.5, 1.116, 1, 3],
+  ["人吉城->水俣城", 0, 10.4, 15.7, 1.137, 2, 0],
+  ["古処山城->角牟礼城", 0, 15.1, 20.7, 1.082, 0, 2],
+  ["角牟礼城->岡城", 0, 15.5, 21.1, 1.146, 1, 0],
+  ["岡城->臼杵城", 9, 14.7, 19.9, 1.173, 1, 0],
+  ["隈本城->岡城", 0, 24.1, 29.7, 1.109, 1, 0],
 ];
