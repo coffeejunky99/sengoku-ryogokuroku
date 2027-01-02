@@ -18,9 +18,13 @@
 // Tonokori (都於郡城, Ito main castle of an earlier generation) is
 // only ~2.2 tiles from Sadowara, so it is spacing-excluded and
 // Sadowara (Yoshisuke's base in this era) is kept. Obi and
-// Shibushi both changed hands in 1562 (Ito took Obi from the
-// Shimazu Toyoshu house; Kimotsuki took Shibushi), so both are
-// borderline on ownership at the scenario edge, not on existence.
+// Shibushi are borderline on ownership at the scenario edge, not
+// on existence (corrected MAP-151 after CJ's 2027-01-02 check):
+// at the 1561 scenario point both were held by the Shimazu
+// Toyoshu house. In 1562 Ito briefly took Obi and Kimotsuki took
+// Shibushi; Toyoshu retook Obi the same year, and Obi was only
+// finally handed to Ito in 1568 after the ninth Obi campaign
+// (Shibushi City museum leaflet; Nichinan/Obi histories).
 
 import type { KinkiCandidate } from "./expansion-kinki";
 import type { TokaiRoad } from "./expansion-tokai";
@@ -93,10 +97,13 @@ export const SATSUMA_HYUGA_CANDIDATES: readonly SatsumaHyugaCandidate[] = [
     lon: 131.3503028,
     tile: { x: 67, y: 273 },
     eraVerdict: "borderline",
-    eraHouse: "島津豊州家（1562年に伊東義祐が奪取）",
+    eraHouse: "島津豊州家（1561年時点。1562年一時伊東氏→同年豊州家奪還、1568年最終譲渡）",
     kamon: null,
-    sources: ["https://ja.wikipedia.org/wiki/%E9%A3%AB%E8%82%A5%E5%9F%8E"],
-    note: "日向南部（現日南市飫肥）の伊東四十八城の一つで、伊東氏と島津氏が100年以上争奪した。1562年に伊東義祐が島津豊州家から奪い子の祐兵に与えたため、シナリオ時点の帰属は境界。座標はWikipedia座標欄。",
+    sources: [
+      "https://ja.wikipedia.org/wiki/%E9%A3%AB%E8%82%A5%E5%9F%8E",
+      "https://www.city.shibushi.lg.jp/uploaded/attachment/4478.pdf",
+    ],
+    note: "日向南部（現日南市飫肥）で伊東氏と島津豊州家が長年争奪した城。1561年時点は豊州家領。1562年に伊東義祐が一時攻略したが豊州家が同年末に奪還し、1568年の第九飫肥役後の和議で飫肥城・酒谷城が伊東方へ明け渡され、子の祐兵が入った（MAP-151訂正：1562年を最終譲渡とした旧記述は誤り）。シナリオ直後に帰属が揺れるため境界。座標はWikipedia座標欄。",
   },
   {
     castleId: "miyakonojo",
@@ -119,9 +126,12 @@ export const SATSUMA_HYUGA_CANDIDATES: readonly SatsumaHyugaCandidate[] = [
     lon: 131.108917,
     tile: { x: 58, y: 279 },
     eraVerdict: "borderline",
-    eraHouse: "島津豊州家（1562年に肝付氏が奪取）",
+    eraHouse: "島津豊州家（1561年時点。1562年に肝付氏が奪取）",
     kamon: null,
-    sources: ["https://ja.wikipedia.org/wiki/%E5%BF%97%E5%B8%83%E5%BF%97%E5%9F%8E"],
+    sources: [
+      "https://ja.wikipedia.org/wiki/%E5%BF%97%E5%B8%83%E5%BF%97%E5%9F%8E",
+      "https://www.city.shibushi.lg.jp/uploaded/attachment/4478.pdf",
+    ],
     note: "日向諸県郡救仁院（現志布志市）の港を囲む四山城の総称、国指定史跡。1538年に新納氏が降伏して豊州島津氏が入り、1562年に肝付氏が奪取、1577年に島津直轄となった。シナリオ時点の帰属は境界。座標はWikipedia座標欄（内城跡）。",
   },
   {
@@ -132,10 +142,10 @@ export const SATSUMA_HYUGA_CANDIDATES: readonly SatsumaHyugaCandidate[] = [
     lon: 130.965667,
     tile: { x: 53, y: 287 },
     eraVerdict: "fits",
-    eraHouse: "肝付氏",
+    eraHouse: "肝付氏（当主・兼続、1561年時点）",
     kamon: null,
     sources: ["https://ja.wikipedia.org/wiki/%E9%AB%98%E5%B1%B1%E5%9F%8E_(%E5%A4%A7%E9%9A%85%E5%9B%BD)"],
-    note: "大隅肝属郡（現肝付町新富本城）の肝付氏本拠、国指定史跡。肝付氏は約400年間ここを拠点に大隅最大の領主で、兼続の時に島津・伊東の間で絶頂期を築いた。1573年に島津氏に落城。座標はWikipedia座標欄。",
+    note: "大隅肝属郡（現肝付町新富本城）の肝付氏本拠、国指定史跡。1561年時点は肝付兼続（16代）が当主で、翌1562年に志布志を落として最大領土を形成する絶頂期にあり、年代適合（MAP-151再確認）。落城年は資料間で1566年（兼続死去時）・1573年と食い違うため断定しない。1580年に肝付氏が阿多へ移り廃城。座標はWikipedia座標欄。",
   },
   {
     castleId: "uchi-jo-kagoshima",

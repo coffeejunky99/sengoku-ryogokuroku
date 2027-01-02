@@ -5,6 +5,7 @@ import tileMapJson from "./data/tile-map.v3.json";
 import type { TerrainNData } from "./terrain-n";
 import {
   satsumaHyugaConnected,
+  terrainNLinkRobustness,
   terrainNLinks,
   terrainNNodes,
 } from "./terrain-n-roads";
@@ -95,3 +96,46 @@ const PINNED: [string, number, number, number, number, number][] = [
   ["大口城->水俣城", 9.5, 8, 0, 0, 5],
   ["人吉城->大口城", 10.7, 10, 1, 0, 5],
 ];
+
+describe("terrain N road robustness under +-1 tile endpoint shifts (MAP-152)", () => {
+  const robustness = terrainNLinkRobustness(n, current, nodes);
+
+  it("every plausible placement still yields a land path, no crossings", () => {
+    expect(robustness).toHaveLength(12);
+    for (const r of robustness) {
+      expect(r.combinations, `${r.fromName}->${r.toName}`).toBe(81);
+      expect(r.pathsFound + r.implausiblePlacements).toBe(81);
+      expect(r.crossings, `${r.fromName}->${r.toName}`).toBe(0);
+      // Bounded detour under every plausible placed tile, so no
+      // leg's land connection hinges on one exact endpoint --
+      // including Kouyama->Uchi rounding Kagoshima Bay.
+      expect(r.maxDetourRatio, `${r.fromName}->${r.toName}`).toBeLessThan(1.35);
+    }
+  });
+
+  it("pins implausible counts and worst-case detours", () => {
+    const summary = robustness.map((r) => [
+      `${r.fromName}->${r.toName}`,
+      r.implausiblePlacements,
+      Math.round(r.maxDetourRatio * 1000) / 1000,
+      r.maxRiverTiles,
+      r.maxMountainTiles,
+    ]);
+    expect(summary).toEqual([
+      ["臼杵城->松尾城", 9, 1.134, 2, 0],
+      ["松尾城->佐土原城", 0, 1.116, 1, 0],
+      ["佐土原城->飫肥城", 0, 1.078, 1, 0],
+      ["飫肥城->都之城", 0, 1.082, 1, 0],
+      ["都之城->志布志城", 9, 1.316, 2, 0],
+      ["志布志城->高山城", 9, 1.249, 0, 1],
+      // Coastal endpoints: 18/81 shifts land on sea (Kagoshima
+      // Bay / Ariake-side shore), the rest all connect by land.
+      ["高山城->内城", 18, 1.267, 0, 2],
+      ["内城->知覧城", 18, 1.082, 0, 0],
+      ["内城->清色城", 18, 1.082, 0, 0],
+      ["清色城->大口城", 0, 1.111, 1, 0],
+      ["大口城->水俣城", 0, 1.108, 0, 0],
+      ["人吉城->大口城", 0, 1.192, 2, 0],
+    ]);
+  });
+});
